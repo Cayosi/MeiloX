@@ -105,7 +105,7 @@ internal object SourceNativeSdk {
             .retryOnConnectionFailure(false).connectTimeout(10, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS)
             .dns(Dns { host ->
-                NeteaseSecurityDns.lookup(host).also { if (it.isEmpty() || it.any { address -> !ScriptNetworkPolicy.isPublicAddress(address) }) denied() }
+                NeteaseSecurityDns.lookup(host).also { if (it.isEmpty() || it.any { address -> !ScriptNetworkPolicy.isPublicAddress(address) && !ScriptNetworkPolicy.isFakeIp(address) }) denied() }
             }).addInterceptor { chain ->
                 val request = chain.request()
                 if (request.url.username.isNotEmpty() || request.url.password.isNotEmpty()) denied()

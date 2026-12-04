@@ -454,13 +454,14 @@ class ScriptNetworkPolicy(
             return if (url.port == 80) url.newBuilder().scheme("https").port(443).build().toString() else value
         }
 
-        /** System DNS may return a local proxy's synthetic address; TLS still authenticates the declared hostname. */
+        /**
+         * System DNS may return a local proxy's synthetic (fake-IP) address; TLS still authenticates the declared
+         * hostname. Real private / loopback / link-local / CGNAT / ULA addresses stay rejected — only addresses that
+         * [FakeIpRanges] recognizes as a fake-IP pool (defaults + runtime probe + user config) are tolerated.
+         */
         internal fun validateResolvedAddresses(addresses: List<InetAddress>) {
             if (addresses.isEmpty() || addresses.any { address ->
-                    val bytes = address.address
-                    val fakeIp = bytes.size == 4 && (bytes[0].toInt() and 255) == 198 &&
-                        (bytes[1].toInt() and 255) in 18..19
-                    !isPublicAddress(address) && !fakeIp
+                    !isPublicAddress(address) && !FakeIpRanges.isFakeIp(address)
                 }) throw SourceException(SourceErrorCode.NETWORK)
         }
 
@@ -532,6 +533,13 @@ class ScriptNetworkPolicy(
                 !(bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0 && bytes[3] == 0) &&
                 !(bytes[0] == 0x20 && bytes[1] == 0x02)
         }
+
+        /** True when [address] belongs to a local fake-IP proxy pool (see [FakeIpRanges]). */
+        fun isFakeIp(address: InetAddress): Boolean = FakeIpRanges.isFakeIp(address)
+
+        /** Advanced configuration entry for the fake-IP exemption (switch + extra CIDRs), normally fed from settings. */
+        fun configureFakeIpRanges(allowLocalProxyFakeIp: Boolean, extraCidrs: Collection<String>) =
+            FakeIpRanges.configure(allowLocalProxyFakeIp, extraCidrs)
 
         private fun denied(): Nothing = throw SourceException(SourceErrorCode.PLUGIN, "Source network permission denied")
         private fun invalidResponse(): Nothing = throw SourceException(SourceErrorCode.INVALID_RESPONSE, "Source response exceeded its size limit")
