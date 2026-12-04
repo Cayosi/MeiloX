@@ -387,6 +387,26 @@ class NetEaseScriptInstrumentedTest {
         }
     }
 
+    @Test fun explicitlyEnabledNativeSdkWatchManProducesSecurityHeaders() = runBlocking {
+        assumeTrue(
+            "Enable live WatchMan validation explicitly with neteaseWatchManLive=true",
+            InstrumentationRegistry.getArguments().getString("neteaseWatchManLive") == "true",
+        )
+        val proof = SourceNativeSdk.call(
+            context = context,
+            name = "netease.securityHeaders",
+            arguments = JsonObject(),
+            config = mapOf("sdkInstance" to "watchman-live-${java.util.UUID.randomUUID()}"),
+            isActive = { true },
+        ).asJsonObject
+        assertTrue(proof["ydDeviceToken"].asString.isNotBlank())
+        assertTrue(proof["checkToken"].asString.isNotBlank())
+        assertTrue(proof["headerAntiCheatToken"].asString.isNotBlank())
+        val cookies = proof.getAsJsonObject("securityCookies")
+        assertTrue(cookies["nmcid"].asString.isNotBlank())
+        assertTrue(cookies["nmdi"].asString.isNotBlank())
+    }
+
     private fun bundledSource(): Pair<PluginManifest, String> {
         val entries = linkedMapOf<String, String>()
         ZipInputStream(context.assets.open("music-sources/netease.meisource")).use { zip ->

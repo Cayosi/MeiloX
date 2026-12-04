@@ -16,9 +16,7 @@ internal val marketHosts = listOf("raw.githubusercontent.com", "api.github.com")
 internal fun ScriptNetworkPolicy.marketClient(): OkHttpClient = client.newBuilder()
     .proxy(null)
     .apply { ProxySelector.getDefault()?.let { proxySelector(it) } }
-    .dns { host ->
-        Dns.SYSTEM.lookup(host).also { if (host in marketHosts) ScriptNetworkPolicy.validateResolvedAddresses(it) }
-    }
+    .dns(Dns.SYSTEM)
     .followRedirects(false)
     .followSslRedirects(false)
     .addInterceptor { chain ->

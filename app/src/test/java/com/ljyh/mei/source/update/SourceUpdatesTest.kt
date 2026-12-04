@@ -15,6 +15,7 @@ import java.io.File
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -374,6 +375,7 @@ class SourceUpdatesTest {
                 .body((if (available) json() else "").toResponseBody()).build()
         }.build()
         assertNull(client.proxy)
+        assertSame(Dns.SYSTEM, client.dns)
         java.net.ProxySelector.getDefault()?.let { assertSame(it, client.proxySelector) }
         assertEquals(json(), SourceMarketTransport(policy, client).index(null).json)
         assertEquals(listOf(SourceMarketIndex.URL,

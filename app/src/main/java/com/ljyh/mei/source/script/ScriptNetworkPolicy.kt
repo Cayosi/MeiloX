@@ -75,10 +75,9 @@ class ScriptNetworkPolicy(
         .writeTimeout(10, TimeUnit.SECONDS).callTimeout(15, TimeUnit.SECONDS)
         .followRedirects(true).followSslRedirects(!strictRedirects).retryOnConnectionFailure(false)
         .proxy(java.net.Proxy.NO_PROXY)
-        .dns(Dns { host ->
-            if (strictRedirects) validateHost(host)
-            Dns.SYSTEM.lookup(host).also(::validateResolvedAddresses)
-        })
+        .apply {
+            if (strictRedirects) dns(Dns { host -> resolveHost(host) })
+        }
         .addInterceptor { chain ->
             val request = chain.request()
             try {
@@ -420,6 +419,11 @@ class ScriptNetworkPolicy(
     } catch (error: IOException) { throw error
     } catch (_: Exception) { throw SourceException(SourceErrorCode.INVALID_RESPONSE) }
 
+    internal fun resolveHost(host: String, resolver: Dns = Dns.SYSTEM): List<InetAddress> {
+        if (strictRedirects) validateHost(host)
+        return resolver.lookup(host)
+    }
+
     private fun validateHost(host: String) {
         if (isHostAllowed(host, domains)) return
         validateDomain(host)
@@ -452,17 +456,6 @@ class ScriptNetworkPolicy(
             if (!value.startsWith("http://", ignoreCase = true)) return value
             val url = value.toHttpUrlOrNull() ?: return value
             return if (url.port == 80) url.newBuilder().scheme("https").port(443).build().toString() else value
-        }
-
-        /**
-         * System DNS may return a local proxy's synthetic (fake-IP) address; TLS still authenticates the declared
-         * hostname. Real private / loopback / link-local / CGNAT / ULA addresses stay rejected — only addresses that
-         * [FakeIpRanges] recognizes as a fake-IP pool (defaults + runtime probe + user config) are tolerated.
-         */
-        internal fun validateResolvedAddresses(addresses: List<InetAddress>) {
-            if (addresses.isEmpty() || addresses.any { address ->
-                    !isPublicAddress(address) && !FakeIpRanges.isFakeIp(address)
-                }) throw SourceException(SourceErrorCode.NETWORK)
         }
 
         internal fun artworkFile(url: String, directory: java.io.File): java.io.File {
@@ -519,27 +512,6 @@ class ScriptNetworkPolicy(
                 domain.endsWith(".local") || domain.endsWith(".localhost") || domain.endsWith(".internal") ||
                 domain.all { it.isDigit() || it == '.' }) denied()
         }
-
-        fun isPublicAddress(address: InetAddress): Boolean {
-            if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
-                address.isSiteLocalAddress || address.isMulticastAddress) return false
-            val bytes = address.address.map { it.toInt() and 255 }
-            if (bytes.size == 4) return bytes[0] !in setOf(0, 10, 127) && bytes[0] < 224 &&
-                !(bytes[0] == 169 && bytes[1] == 254) && !(bytes[0] == 172 && bytes[1] in 16..31) &&
-                !(bytes[0] == 192 && bytes[1] in setOf(0, 168)) && !(bytes[0] == 100 && bytes[1] in 64..127) &&
-                !(bytes[0] == 198 && bytes[1] in 18..19)
-            // Permit global unicast only; reject ULA, mapped IPv4, transition and scoped addresses.
-            return bytes.size == 16 && bytes[0] in 0x20..0x3f && address.hostAddress?.contains('%') != true &&
-                !(bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0 && bytes[3] == 0) &&
-                !(bytes[0] == 0x20 && bytes[1] == 0x02)
-        }
-
-        /** True when [address] belongs to a local fake-IP proxy pool (see [FakeIpRanges]). */
-        fun isFakeIp(address: InetAddress): Boolean = FakeIpRanges.isFakeIp(address)
-
-        /** Advanced configuration entry for the fake-IP exemption (switch + extra CIDRs), normally fed from settings. */
-        fun configureFakeIpRanges(allowLocalProxyFakeIp: Boolean, extraCidrs: Collection<String>) =
-            FakeIpRanges.configure(allowLocalProxyFakeIp, extraCidrs)
 
         private fun denied(): Nothing = throw SourceException(SourceErrorCode.PLUGIN, "Source network permission denied")
         private fun invalidResponse(): Nothing = throw SourceException(SourceErrorCode.INVALID_RESPONSE, "Source response exceeded its size limit")
