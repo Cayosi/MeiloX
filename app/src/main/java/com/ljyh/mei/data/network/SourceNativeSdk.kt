@@ -9,7 +9,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.ljyh.mei.source.api.SourceErrorCode
 import com.ljyh.mei.source.api.SourceException
-import com.ljyh.mei.source.script.ScriptNetworkPolicy
 import com.ljyh.mei.data.network.netease.NcblCodec
 import java.io.File
 import java.security.MessageDigest
@@ -23,7 +22,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.Dns
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 
@@ -87,6 +85,20 @@ internal object SourceNativeSdk {
             else -> throw SourceException(SourceErrorCode.UNSUPPORTED)
         }
 
+    internal fun createSecurityClient(): OkHttpClient = OkHttpClient.Builder()
+        .proxy(java.net.Proxy.NO_PROXY)
+        .retryOnConnectionFailure(false).connectTimeout(10, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS)
+        .dns(NeteaseSecurityDns)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            if (request.url.username.isNotEmpty() || request.url.password.isNotEmpty()) denied()
+            if ((request.body?.contentLength() ?: 0) > 262_144) denied()
+            chain.proceed(request).also { response ->
+                if (response.body?.source()?.request(1_048_577) == true) { response.close(); denied() }
+            }
+        }.build()
+
     private class SecurityState(base: Context, namespace: String) {
         val key = MessageDigest.getInstance("SHA-256").digest(namespace.toByteArray()).joinToString("") { "%02x".format(it) }
         private val directory = File(base.noBackupFilesDir, "source-sdk/$key").apply { mkdirs() }
@@ -100,20 +112,7 @@ internal object SourceNativeSdk {
         private val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
             File(directory, "security.preferences_pb")
         }
-        private val client = OkHttpClient.Builder()
-            .proxy(java.net.Proxy.NO_PROXY)
-            .retryOnConnectionFailure(false).connectTimeout(10, TimeUnit.SECONDS).readTimeout(10, TimeUnit.SECONDS)
-            .writeTimeout(10, TimeUnit.SECONDS).callTimeout(20, TimeUnit.SECONDS)
-            .dns(Dns { host ->
-                NeteaseSecurityDns.lookup(host).also { if (it.isEmpty() || it.any { address -> !ScriptNetworkPolicy.isPublicAddress(address) }) denied() }
-            }).addInterceptor { chain ->
-                val request = chain.request()
-                if (request.url.username.isNotEmpty() || request.url.password.isNotEmpty()) denied()
-                if ((request.body?.contentLength() ?: 0) > 262_144) denied()
-                chain.proceed(request).also { response ->
-                    if (response.body?.source()?.request(1_048_577) == true) { response.close(); denied() }
-                }
-            }.build()
+        private val client = createSecurityClient()
         val localId = File(directory, "installation-id").let { file ->
             if (file.isFile) file.readText() else java.util.UUID.randomUUID().toString().replace("-", "").take(16).also(file::writeText)
         }

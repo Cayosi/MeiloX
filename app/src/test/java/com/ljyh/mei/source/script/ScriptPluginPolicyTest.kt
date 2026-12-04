@@ -18,6 +18,7 @@ import java.net.InetAddress
 import java.util.Base64
 import java.io.IOException
 import java.net.SocketTimeoutException
+import okhttp3.Dns
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
@@ -2042,26 +2043,53 @@ class ScriptPluginPolicyTest {
     }
 
     @Test
-    fun dnsRejectsPrivateLoopbackSharedAndMappedAddresses() {
-        val blocked = listOf("0.0.0.0", "10.0.0.1", "127.0.0.1", "169.254.169.254", "172.16.0.1",
-            "192.168.1.1", "100.64.0.1", "198.18.0.1", "::1", "fc00::1", "fe80::1", "::ffff:127.0.0.1", "2002:7f00:1::")
-        blocked.forEach { assertFalse(it, ScriptNetworkPolicy.isPublicAddress(InetAddress.getByName(it))) }
-        assertTrue(ScriptNetworkPolicy.isPublicAddress(InetAddress.getByName("8.8.8.8")))
-        assertTrue(ScriptNetworkPolicy.isPublicAddress(InetAddress.getByName("2606:4700:4700::1111")))
-        for (address in listOf("198.18.0.0", "198.19.255.255", "8.8.8.8", "2606:4700:4700::1111")) {
-            ScriptNetworkPolicy.validateResolvedAddresses(listOf(InetAddress.getByName(address)))
-        }
+    fun networkPolicyUsesSystemDnsResultsWhileKeepingDomainMatching() {
         val policy = ScriptNetworkPolicy(listOf("api.example.com"))
-        assertEquals(SourceErrorCode.PLUGIN, assertThrows(SourceException::class.java) {
-            policy.validateUrl("https://198.18.0.1/api")
-        }.code)
-        for (addresses in listOf(emptyList<InetAddress>()) + blocked.filter { it != "198.18.0.1" }.map { blockedAddress ->
-            listOf(InetAddress.getByName("8.8.8.8"), InetAddress.getByName(blockedAddress))
-        }) {
-            assertEquals(SourceErrorCode.NETWORK, assertThrows(SourceException::class.java) {
-                ScriptNetworkPolicy.validateResolvedAddresses(addresses)
+        assertSame(Dns.SYSTEM, policy.client.dns)
+        for (url in listOf(
+            "https://198.18.0.1/api",
+            "https://127.0.0.1/api",
+            "https://[fdfe:dcba:9876::1]/api",
+            "https://other.example.com/api",
+            "https://service.local/api",
+        )) {
+            assertEquals(url, SourceErrorCode.PLUGIN, assertThrows(SourceException::class.java) {
+                policy.validateUrl(url)
             }.code)
         }
+        val resolved = listOf(
+            "198.18.0.1",
+            "fdfe:dcba:9876::1",
+            "10.0.0.1",
+            "192.168.1.1",
+            "172.16.0.1",
+            "100.64.0.1",
+            "127.0.0.1",
+            "::1",
+            "fc00::1",
+            "fe80::1",
+            "8.8.8.8",
+            "2606:4700:4700::1111",
+        ).map(InetAddress::getByName)
+        val fakeDns = Dns { resolved }
+        assertEquals(resolved, policy.resolveHost("api.example.com", fakeDns))
+
+        val requested = mutableListOf<String>()
+        val strict = ScriptNetworkPolicy(listOf("api.example.com"), strictRedirects = true, onMissingDomain = { requested += it })
+        assertEquals(resolved, strict.resolveHost("api.example.com", fakeDns))
+        var invoked = false
+        val guardedDns = Dns { invoked = true; resolved }
+        assertEquals(SourceErrorCode.PERMISSION_DENIED, assertThrows(SourceException::class.java) {
+            strict.resolveHost("other.example.com", guardedDns)
+        }.code)
+        assertEquals(SourceErrorCode.PLUGIN, assertThrows(SourceException::class.java) {
+            strict.resolveHost("198.18.0.1", guardedDns)
+        }.code)
+        assertEquals(SourceErrorCode.PERMISSION_DENIED, assertThrows(SourceException::class.java) {
+            strict.client.dns.lookup("unapproved.example.com")
+        }.code)
+        assertFalse(invoked)
+        assertTrue(requested.isEmpty())
     }
 
     @Test

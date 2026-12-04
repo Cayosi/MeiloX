@@ -550,8 +550,10 @@ class NeteaseLoginSecurity internal constructor(
 }
 
 internal object NeteaseSecurityDns : Dns {
-    override fun lookup(hostname: String): List<InetAddress> {
-        val systemLookup = runCatching { Dns.SYSTEM.lookup(hostname) }
+    override fun lookup(hostname: String): List<InetAddress> = lookup(hostname, Dns.SYSTEM)
+
+    internal fun lookup(hostname: String, resolver: Dns): List<InetAddress> {
+        val systemLookup = runCatching { resolver.lookup(hostname) }
         val systemAddresses = systemLookup.getOrNull()
         val needsFallback = hostname.equals(WATCHMAN_PRIMARY_HOST, ignoreCase = true) &&
             (systemAddresses.isNullOrEmpty() || systemAddresses.all { it.isDnsSinkhole() })
@@ -560,7 +562,7 @@ internal object NeteaseSecurityDns : Dns {
             return systemLookup.getOrThrow()
         }
 
-        val fallbackAddresses = Dns.SYSTEM.lookup(WATCHMAN_FALLBACK_HOST)
+        val fallbackAddresses = resolver.lookup(WATCHMAN_FALLBACK_HOST)
             .filterNot { it.isDnsSinkhole() }
         if (fallbackAddresses.isEmpty()) {
             throw UnknownHostException(
@@ -568,11 +570,13 @@ internal object NeteaseSecurityDns : Dns {
             )
         }
 
-        Log.i(
-            NeteaseLoginSecurity.TAG,
-            "WatchMan DNS fallback host=$hostname via=$WATCHMAN_FALLBACK_HOST " +
-                "addresses=${fallbackAddresses.size}",
-        )
+        runCatching {
+            Log.i(
+                NeteaseLoginSecurity.TAG,
+                "WatchMan DNS fallback host=$hostname via=$WATCHMAN_FALLBACK_HOST " +
+                    "addresses=${fallbackAddresses.size}",
+            )
+        }
         return fallbackAddresses
     }
 
