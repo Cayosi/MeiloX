@@ -121,14 +121,11 @@ internal class ScriptMusicProvider(
 
     internal suspend fun cloudLyric(songId: String, userId: String, revision: String?): Lyric? {
         if (localSession?.value?.authenticated != true) return null
-        fun currentToken(): String? {
-            ensureCurrent()
-            if (status != SourceStatus.READY || sessionRevision.value != revision) return null
-            return BundledSourceProvisioner.verifiedAccountToken(storage(), userId)
-        }
-        val token = currentToken() ?: return null
-        return cloudLyrics.fetch(songId, userId, token) {
-            if (currentToken() != token) throw CancellationException("Cloud lyric account changed")
+        ensureCurrent()
+        if (status != SourceStatus.READY || sessionRevision.value != revision) return null
+        // 云盘歌词接口只需 userId，不需要 MUSIC_U/cookie，故不再依赖 verifiedAccountToken。
+        return cloudLyrics.fetch(songId, userId) {
+            if (sessionRevision.value != revision) throw CancellationException("Cloud lyric account changed")
         }
     }
 
