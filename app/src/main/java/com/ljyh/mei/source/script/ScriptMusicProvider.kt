@@ -120,12 +120,14 @@ internal class ScriptMusicProvider(
     private val cloudLyrics by lazy { NeteaseCloudLyricClient(network) }
 
     internal suspend fun cloudLyric(songId: String, userId: String, revision: String?): Lyric? {
-        if (localSession?.value?.authenticated != true) return null
-        ensureCurrent()
-        if (status != SourceStatus.READY || sessionRevision.value != revision) return null
-        // 云盘歌词接口只需 userId，不需要 MUSIC_U/cookie，故不再依赖 verifiedAccountToken。
+        fun isCurrentSession(): Boolean {
+            ensureCurrent()
+            return status == SourceStatus.READY && localSession?.value?.authenticated == true &&
+                sessionRevision.value == revision
+        }
+        if (!isCurrentSession()) return null
         return cloudLyrics.fetch(songId, userId) {
-            if (sessionRevision.value != revision) throw CancellationException("Cloud lyric account changed")
+            if (!isCurrentSession()) throw CancellationException("Cloud lyric session changed")
         }
     }
 

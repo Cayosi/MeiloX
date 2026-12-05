@@ -1,5 +1,6 @@
 package com.ljyh.mei.utils.lyric
 
+import com.ljyh.mei.data.model.Lyric
 import com.ljyh.mei.data.model.availableLrc
 import com.ljyh.mei.data.model.wordTimedRomanization
 import com.ljyh.mei.data.model.wordTimedTranslation
@@ -7,6 +8,9 @@ import com.ljyh.mei.ui.model.LyricData
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.model.LyricSourceData
 import com.ljyh.mei.ui.model.LyricVariant
+import com.mocharealm.accompanist.lyrics.core.model.SyncedLyrics
+import com.mocharealm.accompanist.lyrics.core.model.karaoke.KaraokeLine
+import com.mocharealm.accompanist.lyrics.core.model.synced.SyncedLine
 import timber.log.Timber
 
 fun createDefaultLyricData(
@@ -78,6 +82,24 @@ private fun LyricData.displayPriority(): Int {
     }
 }
 
+internal fun Lyric.parseNetEaseLrc(lrc: String): SyncedLyrics =
+    cloudLineLyrics ?: LRCParser.parse(lrc, tlyric?.lyric)
+
+internal fun Lyric.parseNetEaseYrc(yrc: String): SyncedLyrics {
+    val lyrics = YRCParser.parse(yrc, wordTimedTranslation)
+    val cloud = cloudLineLyrics ?: return lyrics
+    val translatedLines = cloud.lines.filterIsInstance<SyncedLine>()
+        .filter { it.translation != null }.associateBy { it.start }
+    return lyrics.copy(lines = lyrics.lines.map { line ->
+        val translated = translatedLines[line.start]
+        if (translated != null && line is KaraokeLine.MainKaraokeLine && line.duration > 1 &&
+            line.syllables.joinToString("") { it.content }.trim() == translated.content
+        ) {
+            line.copy(translation = translated.translation)
+        } else line
+    })
+}
+
 fun mergeLyrics(sources: List<LyricSourceData>, isPureMusic: Boolean = false): LyricData {
 //    Timber.tag("LyricUtils").d("mergeLyrics: $sources")
     // 找到 NetEase 的逐字歌词（yrc + tlyric）
@@ -103,7 +125,7 @@ fun mergeLyrics(sources: List<LyricSourceData>, isPureMusic: Boolean = false): L
                 trimmed.startsWith("[") && trimmed.contains("]") && trimmed.contains("(")
             }
             if (hasYrcLines) {
-                val parsed = attachPhonetics(YRCParser.parse(yrc, n.wordTimedTranslation), n.wordTimedRomanization)
+                val parsed = attachPhonetics(n.parseNetEaseYrc(yrc), n.wordTimedRomanization)
                 if (parsed.lines.isNotEmpty()) {
                     Timber.tag("LyricUtils").d("yrc")
                     return LyricData(
@@ -147,7 +169,7 @@ fun mergeLyrics(sources: List<LyricSourceData>, isPureMusic: Boolean = false): L
                 isVerbatim = false,
                 isPureMusic = isPureMusic,
                 source = LyricSource.NetEaseCloudMusic,
-                lyricLine = attachPhonetics(LRCParser.parse(lrc, n.tlyric?.lyric), n.romalrc?.lyric)
+                lyricLine = attachPhonetics(n.parseNetEaseLrc(lrc), n.romalrc?.lyric)
             )
         }
     }
