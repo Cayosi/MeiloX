@@ -101,6 +101,7 @@ data class SongListDetailData(
     val tracks: List<MediaMetadata> = emptyList(),
     val playCount: Long? = null,
     val isSubscribed: Boolean = false,
+    val isLikedPlaylist: Boolean = false,
 )
 
 @dagger.hilt.android.lifecycle.HiltViewModel
@@ -223,6 +224,7 @@ fun SongListDetailScreen(
                         metadata = headerMetadata,
                         cover = uiData.cover,
                         coverList = uiData.coverList,
+                        isLikedPlaylist = uiData.isLikedPlaylist,
                         creator = uiData.creatorName,
                         onPlayAll = onPlayAll,
                         onShufflePlay = onShufflePlay,

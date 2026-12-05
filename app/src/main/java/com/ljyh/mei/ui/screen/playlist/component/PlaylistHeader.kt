@@ -2,6 +2,7 @@ package com.ljyh.mei.ui.screen.playlist.component
 
 import com.ljyh.mei.ui.component.MeiloXProgressIndicator
 import com.ljyh.mei.ui.component.home.homeArtworkBorder
+import com.ljyh.mei.ui.component.home.LikedPlaylistArtwork
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -58,6 +59,8 @@ import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
 import com.ljyh.mei.R
 import com.ljyh.mei.constants.PlaylistCoverStyle
+import com.ljyh.mei.constants.LibraryPlaylistArtworkSize
+import com.ljyh.mei.constants.LikedPlaylistStarSize
 import com.ljyh.mei.constants.PlaylistCoverStyleKey
 import com.ljyh.mei.ui.component.CopyNamePopover
 import com.ljyh.mei.ui.component.playlist.FinalPerfectCollage
@@ -106,6 +109,7 @@ fun PlaylistHeader(
     copyTitle: Boolean = false,
     titleModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
+    isLikedPlaylist: Boolean = false,
 ) {
     val colors = LocalGlassColors.current
     val actionHeight = if (horizontal) 54.dp else 44.dp
@@ -162,6 +166,7 @@ fun PlaylistHeader(
                     else -> null
                 },
                 isLoading = isLoading,
+                isLikedPlaylist = isLikedPlaylist,
             )
         }
         val information: @Composable () -> Unit = {
@@ -456,6 +461,7 @@ private fun PlaylistCover(
     coverList: List<String>,
     size: Dp? = null,
     isLoading: Boolean = false,
+    isLikedPlaylist: Boolean = false,
 ) {
     val shape = ContinuousRoundedRectangle(if (portrait) 12.dp else 14.dp)
     androidx.compose.foundation.layout.Box(
@@ -483,6 +489,15 @@ private fun PlaylistCover(
                 Modifier.fillMaxSize()
                     .background(LocalGlassColors.current.content.copy(alpha = 0.15f))
             )
+        } else if (isLikedPlaylist) {
+            BoxWithConstraints(Modifier.matchParentSize()) {
+                LikedPlaylistArtwork(
+                    artworkUrl = cover,
+                    modifier = Modifier.fillMaxSize(),
+                    iconSize = maxWidth * (LikedPlaylistStarSize / LibraryPlaylistArtworkSize),
+                    useOriginalSize = true,
+                )
+            }
         } else
             when (style) {
                 PlaylistCoverStyle.Cover ->

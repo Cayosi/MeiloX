@@ -288,9 +288,11 @@ fun SourceContentScreen(ref: ContentRef, viewModel: SourceContentViewModel = hil
     val playlist = (state.detail as? SourceItem.PlaylistItem)?.playlist
     val album = (state.detail as? SourceItem.AlbumItem)?.album
     val tracks = state.items.filterIsInstance<SourceItem.TrackItem>().map { it.track }
+    val likedPlaylist = state.likedPlaylist?.takeIf { it.ref == ref }
+    val isLikedPlaylist = likedPlaylist != null
     val actions = state.playlistEditActions(ref, provider)
     val canReorder = PlaylistEditAction.REORDER_TRACKS in actions
-    val title = state.title.ifBlank {
+    val title = if (isLikedPlaylist) stringResource(R.string.library_liked_playlist_title) else state.title.ifBlank {
         stringResource(when (ref) {
             is PlaylistRef -> R.string.library_page_playlists
             is AlbumRef -> R.string.playlist_table_album
@@ -509,8 +511,10 @@ fun SourceContentScreen(ref: ContentRef, viewModel: SourceContentViewModel = hil
         }
         SongListDetailScreen(
             uiData = SongListDetailData(title = title, count = count,
-                cover = state.artworkUrl, creatorName = state.detail?.let(::sourceItemSubtitle).orEmpty(),
-                tracks = displayedMetadata, isSubscribed = saved == true, playCount = playlist?.playCount),
+                cover = likedPlaylist?.artworkUrl ?: state.artworkUrl,
+                creatorName = state.detail?.let(::sourceItemSubtitle).orEmpty(),
+                tracks = displayedMetadata, isSubscribed = saved == true, playCount = playlist?.playCount,
+                isLikedPlaylist = isLikedPlaylist),
             isLoading = state.loading && state.detail == null,
             onPlayAll = {
                 val selectedQuery = query

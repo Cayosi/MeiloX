@@ -443,10 +443,18 @@ class SourceContentViewModel internal constructor(
                     is PlaylistRef -> {
                         val refreshedTracks = if (page.refresh && !append) router.playlistTracks(ref, page) else null
                         val info = if (append) (previous.detail as? SourceItem.PlaylistItem)?.playlist ?: router.playlist(ref) else router.playlist(ref)
+                        val likedPlaylist = if (!append && ref.providerId == ProviderIds.NETEASE) {
+                            try {
+                                router.likedPlaylist(boundProvider, previous.accountRevision)?.takeIf { it.ref == ref }
+                            } catch (error: SourceException) {
+                                timber.log.Timber.tag("SourceContent").w(error, "Liked playlist identity unavailable")
+                                previous.likedPlaylist?.takeIf { it.ref == ref }
+                            }
+                        } else previous.likedPlaylist
                         currentCoroutineContext().ensureActive()
                         if (token != generation || !sameOwner(boundProvider, previous)) return
                         if (!append) mutableState.value = state.value.copy(title = info.title, artworkUrl = info.artworkUrl,
-                            description = info.description, detail = SourceItem.PlaylistItem(info))
+                            description = info.description, detail = SourceItem.PlaylistItem(info), likedPlaylist = likedPlaylist)
                         val cachedTracks = if (!append && !page.refresh && searchIndexDao != null &&
                             boundProvider is CatalogIndexCapability) {
                             val snapshot = detailSnapshot(ref, state.value)
@@ -461,7 +469,7 @@ class SourceContentViewModel internal constructor(
                         incomingRefs = tracks.items.map { it.ref }
                         previous.copy(title = info.title, artworkUrl = info.artworkUrl, description = info.description,
                             detail = SourceItem.PlaylistItem(info), items = mergeTrackItems(previous.items, tracks.items, append),
-                            hasMore = tracks.hasMore, nextCursor = tracks.nextCursor)
+                            hasMore = tracks.hasMore, nextCursor = tracks.nextCursor, likedPlaylist = likedPlaylist)
                     }
                     is AlbumRef -> {
                         val refreshedTracks = if (page.refresh && !append) router.albumTracks(ref, page) else null

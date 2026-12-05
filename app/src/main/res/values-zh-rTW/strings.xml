@@ -1299,6 +1299,7 @@
     <string name="widget_remove_favorite">取消收藏</string>
     <string name="widget_daily">每日推薦</string>
     <string name="widget_favorites">我喜歡的音樂</string>
+    <string name="library_liked_playlist_title">我喜歡的音樂</string>
     <string name="widget_player_description">在主畫面播放、暫停、切歌或收藏歌曲。</string>
     <string name="widget_recent_description">從最近播放的歌曲接著聽。</string>
     <string name="widget_lyrics_description">在主畫面查看目前歌曲的歌詞。</string>

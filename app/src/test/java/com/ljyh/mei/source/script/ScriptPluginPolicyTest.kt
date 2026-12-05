@@ -1720,6 +1720,16 @@ class ScriptPluginPolicyTest {
         assertEquals(TrackRef("example.source", "42"), page.items.single().ref)
     }
 
+    @Test fun likedPlaylistArtworkStripsServerOverlaysBeforeArtworkRegistration() = runTest {
+        val base = "https://p1.music.126.net/cover.jpg?imageView=1&thumbnail=500y500"
+        val original = "$base%7Cwatermark&type=1&image=bG9nbw=="
+        val response = json("""{"playlistId":"favorite","title":"Favorite","artworkUrl":"$original"}""")
+        val parser = ScriptContentParser("netease", 2, emptySet()) { "registered:$it" }
+
+        assertEquals("registered:$base", parser.playlist(response, stripArtworkOverlays = true).artworkUrl)
+        assertEquals("registered:$original", parser.playlist(response).artworkUrl)
+    }
+
     @Test fun untrustedCatalogPagesRejectWrongKindsCountsCursorsAndMutationClaims() = runTest {
         val parser = ScriptContentParser("example.source", 2, emptySet()) { it }
         suspend fun rejected(block: suspend () -> Unit) {

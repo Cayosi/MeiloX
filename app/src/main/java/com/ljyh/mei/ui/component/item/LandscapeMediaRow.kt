@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +82,9 @@ internal fun LandscapeMediaRow(
     copyNamesOnLongPress: Boolean = false,
     hasAlternateVersion: Boolean = false,
     prioritizeDetail: Boolean = false,
+    artworkShape: Shape = if (landscape) LandscapeSongCoverShape else PortraitSongCoverShape,
+    artworkSize: Dp = songListCoverSize(landscape),
+    artwork: @Composable (Modifier) -> Unit = { PlayingImageView(image, false, it, trackRef) },
 ) {
     val colors = LocalGlassColors.current
     if (!landscape) {
@@ -107,6 +111,9 @@ internal fun LandscapeMediaRow(
             copyNamesOnLongPress = copyNamesOnLongPress,
             hasAlternateVersion = hasAlternateVersion,
             prioritizeDetail = prioritizeDetail,
+            artworkShape = artworkShape,
+            artworkSize = artworkSize,
+            artwork = artwork,
         )
         return
     }
@@ -135,8 +142,7 @@ internal fun LandscapeMediaRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlayingImageView(imageUrl = image, isPlaying = false, trackRef = trackRef,
-                        modifier = Modifier.size(songListCoverSize(true)).clip(LandscapeSongCoverShape))
+                    artwork(Modifier.size(artworkSize).clip(artworkShape))
                     Box(Modifier.weight(if (showAlbum) 1f else 1.25f)) {
                         MediaRowName(
                             text = title,
@@ -205,6 +211,9 @@ internal fun PortraitMediaRow(
     copyNamesOnLongPress: Boolean = false,
     hasAlternateVersion: Boolean = false,
     prioritizeDetail: Boolean = false,
+    artworkShape: Shape = PortraitSongCoverShape,
+    artworkSize: Dp = songListCoverSize(false),
+    artwork: @Composable (Modifier) -> Unit = { PlayingImageView(image, false, it, trackRef) },
 ) {
     val colors = LocalGlassColors.current
     val alternateVersionAction = trackAlternateVersionAction(trackRef, title, hasAlternateVersion)
@@ -231,12 +240,7 @@ internal fun PortraitMediaRow(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlayingImageView(
-                        imageUrl = image,
-                        isPlaying = false,
-                        trackRef = trackRef,
-                        modifier = Modifier.size(songListCoverSize(false)).clip(PortraitSongCoverShape),
-                    )
+                    artwork(Modifier.size(artworkSize).clip(artworkShape))
                     Column(Modifier.weight(1f)) {
                         MediaRowName(
                             text = title,

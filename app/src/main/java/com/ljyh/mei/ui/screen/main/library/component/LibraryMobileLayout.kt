@@ -73,6 +73,9 @@ import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.ui.component.utils.rememberDeviceInfo
 import com.ljyh.mei.utils.TimeUtils.formatDuration
 import com.ljyh.mei.ui.component.item.LandscapeMediaRow
+import com.ljyh.mei.ui.component.home.LikedPlaylistArtwork
+import com.ljyh.mei.constants.LibraryPlaylistArtworkSize
+import com.ljyh.mei.ui.component.playlist.PlayingImageView
 import com.ljyh.mei.R
 import com.ljyh.mei.constants.PodcastsEnabledKey
 import com.ljyh.mei.data.model.toMediaMetadata
@@ -537,16 +540,15 @@ fun LibraryMobileLayout(
                                 HorizontalDivider(modifier = Modifier.padding(horizontal = if (isLandscape) 0.dp else 4.dp), thickness = 0.5.dp, color = songListDividerColor())
                             }
                             items(visiblePlaylists, key = { "playlist-${it.id}" }, contentType = { "playlist" }) { playlist ->
-                                if (isLandscape) LandscapeMediaRow(
+                                LibraryPlaylistRow(
                                     image = playlist.cover,
                                     title = playlist.title,
-                                    artist = playlist.authorName,
-                                    detail = stringResource(R.string.playlist_song_count, playlist.count),
+                                    creator = playlist.authorName,
+                                    trackCount = playlist.count,
+                                    modifier = Modifier.padding(horizontal = if (isLandscape) 0.dp else 4.dp),
                                     onClick = { onPlaylistClick(playlist.id) },
                                     showDivider = playlist.id != visiblePlaylists.lastOrNull()?.id,
-                                    navigationArrow = true,
-                                    showPressIndication = true,
-                                ) else LibraryPlaylistRow(playlist, playlist.id != visiblePlaylists.lastOrNull()?.id) { onPlaylistClick(playlist.id) }
+                                )
                             }
                             collectionPagingFooter("playlist-pagination", playlistState, onRefreshPlaylists, onLoadMorePlaylists)
                         }
@@ -745,17 +747,31 @@ private fun LibrarySongRow(
 }
 
 @Composable
-private fun LibraryPlaylistRow(playlist: Playlist, showDivider: Boolean, onClick: () -> Unit) {
+internal fun LibraryPlaylistRow(
+    image: String,
+    title: String,
+    creator: String,
+    trackCount: Int,
+    modifier: Modifier,
+    showDivider: Boolean,
+    onClick: () -> Unit,
+    isLikedPlaylist: Boolean = false,
+) {
     LandscapeMediaRow(
-        modifier = Modifier.padding(horizontal = if (rememberDeviceInfo().isLandscape) 0.dp else 4.dp),
-        image = playlist.cover,
-        title = playlist.title,
-        artist = playlist.authorName,
-        detail = stringResource(R.string.playlist_song_count, playlist.count),
+        modifier = modifier,
+        image = image,
+        title = title,
+        artist = creator,
+        detail = stringResource(R.string.playlist_song_count, trackCount),
         onClick = onClick,
         navigationArrow = true,
-        showPressIndication = true,
+        fullWidthTrackPress = true,
         showDivider = showDivider,
+        artworkSize = LibraryPlaylistArtworkSize,
+        artwork = { coverModifier ->
+            if (isLikedPlaylist) LikedPlaylistArtwork(image, coverModifier)
+            else PlayingImageView(image, false, coverModifier)
+        },
     )
 }
 

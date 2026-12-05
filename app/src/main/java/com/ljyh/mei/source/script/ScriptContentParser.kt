@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.ljyh.mei.source.api.*
 import com.ljyh.mei.source.shared.accountMembership
+import com.ljyh.mei.utils.playlistCoverWithoutOverlays
 
 /** Validates untrusted catalog values before the UI, database, or navigation can consume them. */
 internal class ScriptContentParser(
@@ -78,12 +79,13 @@ internal class ScriptContentParser(
         it.toInt()
     }
 
-    suspend fun playlist(value: JsonObject): SourcePlaylist {
+    suspend fun playlist(value: JsonObject, stripArtworkOverlays: Boolean = false): SourcePlaylist {
         val actions = optionalArray(value, "editableActions", PlaylistEditAction.entries.size).map { element ->
             PlaylistEditAction.entries.firstOrNull { it.wireName == string(element, 50) } ?: invalid()
         }.toSet()
         if (!playlistActions.containsAll(actions)) invalid()
-        return SourcePlaylist(PlaylistRef(providerId, text(value, "playlistId", 2048)), text(value, "title", 1000), artwork(value),
+        return SourcePlaylist(PlaylistRef(providerId, text(value, "playlistId", 2048)), text(value, "title", 1000),
+            artwork(value, stripOverlays = stripArtworkOverlays),
             optionalText(value, "creatorName", 1000).orEmpty(), count(value, "trackCount"), optionalText(value, "description", 10_000), actions,
             optionalLong(value, "playCount"), optionalText(value, "subtitle", 1000),
             supportsComments = optionalBoolean(value, "supportsComments") ?: false)
@@ -209,9 +211,11 @@ internal class ScriptContentParser(
 
     fun boolean(value: JsonElement): Boolean = value.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: invalid()
 
-    private suspend fun artwork(value: JsonObject, key: String = "artworkUrl"): String {
+    private suspend fun artwork(value: JsonObject, key: String = "artworkUrl", stripOverlays: Boolean = false): String {
         val url = optionalText(value, key, 8192).orEmpty()
-        return if (url.isEmpty()) "" else resolveOptionalArtwork(url)
+        if (url.isEmpty()) return ""
+        // Remove the overlay before the loader registers the source-owned URL.
+        return resolveOptionalArtwork(if (stripOverlays) playlistCoverWithoutOverlays(url) else url)
     }
     private suspend fun resolveOptionalArtwork(url: String): String = try {
         resolveArtwork(url)

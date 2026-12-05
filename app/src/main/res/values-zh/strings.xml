@@ -1210,6 +1210,7 @@
     <string name="widget_remove_favorite">取消收藏</string>
     <string name="widget_daily">每日推荐</string>
     <string name="widget_favorites">我喜欢的音乐</string>
+    <string name="library_liked_playlist_title">我喜欢的音乐</string>
     <string name="widget_player_description">在桌面播放、暂停、切歌和收藏。</string>
     <string name="widget_recent_description">从最近播放的歌曲接着听。</string>
     <string name="widget_lyrics_description">在桌面查看当前歌曲的歌词。</string>

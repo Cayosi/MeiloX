@@ -58,6 +58,8 @@ import coil3.compose.AsyncImage
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.R
 import com.ljyh.mei.source.api.ProviderIds
+import com.ljyh.mei.source.api.SourceException
+import com.ljyh.mei.source.api.SourcePlaylist
 import com.ljyh.mei.source.shared.OnlineAccountDetail as AccountDetail
 import com.ljyh.mei.data.model.melox.AccountConnectionType
 import com.ljyh.mei.source.shared.OnlineAccountPlaylist as AccountPlaylist
@@ -80,6 +82,8 @@ import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import com.ljyh.mei.ui.component.AccountNameWithMembership
 import com.ljyh.mei.ui.component.MeiloXProgressIndicator
 import com.ljyh.mei.ui.component.home.HomeCoverImage
+import com.ljyh.mei.ui.component.home.LikedPlaylistArtwork
+import com.ljyh.mei.utils.playlistCoverWithoutOverlays
 import com.ljyh.mei.ui.component.item.GroupedSongRow
 import com.ljyh.mei.ui.navigation.meiloxHeaderAction
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
@@ -124,6 +128,7 @@ data class AccountHomeState(
     val hasListeningSummary: Boolean = false,
     val hasPlaylists: Boolean = false,
     val destinations: Set<Screen> = emptySet(),
+    val likedPlaylist: SourcePlaylist? = null,
 )
 
 internal fun accountDestinations(
@@ -184,16 +189,25 @@ class AccountHomeViewModel @Inject constructor(
                     val listeningSummary = if (hasListeningSummary) async {
                         runCatching { repository.listeningStatsSummary() }.getOrNull()
                     } else null
+                    val accountPlaylists = playlists?.await().orEmpty()
+                    val likedPlaylist = if (accountPlaylists.any { it.providerId == ProviderIds.NETEASE && it.isLikedPlaylist }) {
+                        try {
+                            source.likedPlaylist()
+                        } catch (_: SourceException) {
+                            null
+                        }
+                    } else null
                     val account = AccountHomeState(
                         profile = profile,
                         detail = detail?.await(),
-                        playlists = playlists?.await().orEmpty(),
+                        playlists = accountPlaylists,
                         loading = false,
                         listeningSummary = _state.value.listeningSummary.takeIf { _state.value.profile?.id == profile.id },
                         summaryLoading = hasListeningSummary,
                         hasListeningSummary = hasListeningSummary,
                         hasPlaylists = hasPlaylists,
                         destinations = accountDestinations(source.providerId, source.featureRoutes, source.features),
+                        likedPlaylist = likedPlaylist,
                     )
                     ensureActive()
                     source.ensureCurrent()
@@ -317,13 +331,18 @@ fun AccountHomeScreen(viewModel: AccountHomeViewModel = hiltViewModel()) {
                 contentType = "account-playlist",
                 firstItemTopPadding = 10.dp,
             ) { playlist, index ->
+                val isNeteaseLikedPlaylist = playlist.providerId == ProviderIds.NETEASE && playlist.isLikedPlaylist
                 GlasmioListRow(
-                    title = playlist.name,
+                    title = if (isNeteaseLikedPlaylist) stringResource(R.string.library_liked_playlist_title) else playlist.name,
                     subtitle = stringResource(R.string.account_track_count, playlist.trackCount),
                     showTopSeparator = index > 0,
                     leading = {
                         val artwork = Modifier.size(44.dp).clip(ContinuousRoundedRectangle(10.dp))
-                        if (playlist.isLikedPlaylist) HomeCoverImage(
+                        if (isNeteaseLikedPlaylist) {
+                            val image = state.likedPlaylist?.takeIf { it.ref == playlist.ref }?.artworkUrl
+                                ?.takeIf(String::isNotBlank) ?: playlist.coverUrl?.let(::playlistCoverWithoutOverlays)
+                            LikedPlaylistArtwork(image, artwork)
+                        } else if (playlist.isLikedPlaylist) HomeCoverImage(
                             model = playlist.coverUrl,
                             modifier = artwork,
                             placeholder = { iconModifier ->

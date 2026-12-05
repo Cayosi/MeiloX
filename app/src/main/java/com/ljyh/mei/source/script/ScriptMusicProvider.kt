@@ -497,7 +497,21 @@ internal class ScriptMusicProvider(
     }
     override suspend fun likedPlaylist(): SourcePlaylist? = validated {
         if (LibraryCollection.LIKED_TRACKS !in collections) return@validated null
-        catalogRead { read -> likedSnapshot(read, metadataLimit = 1)?.playlist }
+        catalogRead { read ->
+            val snapshot = likedSnapshot(read, metadataLimit = 1) ?: return@catalogRead null
+            val playlist = snapshot.playlist
+            val ids = snapshot.ids
+            if (id != ProviderIds.NETEASE || ids.isNullOrEmpty()) return@catalogRead playlist
+            val latestArtwork = try {
+                // Keep the source order and resolve only the first track.
+                indexedPage(ids, PageRequest(limit = 1), read)?.items?.firstOrNull()?.artworkUrl
+                    ?.takeIf(String::isNotBlank)
+            } catch (error: SourceException) {
+                if (error.code in setOf(SourceErrorCode.AUTH_REQUIRED, SourceErrorCode.AUTH_EXPIRED)) throw error
+                null
+            }
+            latestArtwork?.let { playlist.copy(artworkUrl = it) } ?: playlist
+        }
     }
     override suspend fun liked(ref: TrackRef): Boolean = validated {
         requireRef(ref)
@@ -627,8 +641,13 @@ internal class ScriptMusicProvider(
         invoke(operation, params.deepCopy().apply { addProperty("metadataLimit", 1) })
     }
 
-    private suspend fun storeSnapshot(value: JsonObject, read: CatalogRead, metadataLimit: Int): SourceCatalogCache.Snapshot {
-        val playlist = parsePlaylist(value)
+    private suspend fun storeSnapshot(
+        value: JsonObject,
+        read: CatalogRead,
+        metadataLimit: Int,
+        stripArtworkOverlays: Boolean = false,
+    ): SourceCatalogCache.Snapshot {
+        val playlist = parser.playlist(value, stripArtworkOverlays)
         val ids = catalogIds(value)
         storeCatalogRows(value, ids, read)
         val snapshot = SourceCatalogCache.Snapshot(playlist, ids, metadataLimit)
@@ -684,7 +703,7 @@ internal class ScriptMusicProvider(
             catalog.putPage(read.owner, key, legacy) { ensureCatalog(read) }
             return null
         }
-        return storeSnapshot(result, read, metadataLimit).also { snapshot ->
+        return storeSnapshot(result, read, metadataLimit, stripArtworkOverlays = id == ProviderIds.NETEASE).also { snapshot ->
             catalog.putLikedPlaylist(read.owner, snapshot.playlist.ref.playlistId) { ensureCatalog(read) }
         }
     }

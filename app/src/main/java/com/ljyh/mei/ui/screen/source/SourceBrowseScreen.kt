@@ -125,6 +125,7 @@ import com.ljyh.mei.ui.navigation.MeiloXPinnedPage
 import com.ljyh.mei.ui.navigation.registerMeiloXNavigationViewport
 import com.ljyh.mei.ui.screen.main.library.component.LibraryDownloadsPage
 import com.ljyh.mei.ui.screen.main.library.component.LibraryGridItem
+import com.ljyh.mei.ui.screen.main.library.component.LibraryPlaylistRow
 import com.ljyh.mei.ui.component.item.LandscapeMediaRow
 import com.ljyh.mei.utils.dataStore
 import com.ljyh.mei.utils.toEnum
@@ -750,8 +751,16 @@ fun SourceLibraryScreen(
     SourceBrowseScrollRequests(listState)
     val categoryOverview = style == LibraryStyle.AppleMusic && category == null && initialCollection == null && !showArtists
     val hasCoreCollection = collection in available && page !in setOf(LibraryPage.Cloud, LibraryPage.History, LibraryPage.Downloads)
-    val libraryRequest = remember(collection) { SourceContentRequest.Library(collection) }
-    val createdLibraryRequest = remember { SourceContentRequest.Library(LibraryCollection.CREATED_PLAYLISTS) }
+    val includeLikedPlaylist = selectedId == ProviderIds.NETEASE && page == LibraryPage.Playlists
+    val libraryRequest = remember(collection, includeLikedPlaylist) {
+        SourceContentRequest.Library(
+            collection,
+            includeLikedPlaylist = includeLikedPlaylist && collection == LibraryCollection.CREATED_PLAYLISTS,
+        )
+    }
+    val createdLibraryRequest = remember(includeLikedPlaylist) {
+        SourceContentRequest.Library(LibraryCollection.CREATED_PLAYLISTS, includeLikedPlaylist = includeLikedPlaylist)
+    }
     LaunchedEffect(collection, page, selectedId, categoryOverview, hasCoreCollection, resolvedCreatedViewModel) {
         if (!categoryOverview && hasCoreCollection) viewModel.open(libraryRequest)
         if (!categoryOverview && needsCreated) resolvedCreatedViewModel?.open(createdLibraryRequest)
@@ -856,6 +865,9 @@ fun SourceLibraryScreen(
     val canLocateLikedTrack = selectedId == ProviderIds.NETEASE && hasCoreCollection &&
         page == LibraryPage.Songs && !showArtists
     val extra = createdState?.takeIf { needsCreated && it.providerId == selectedId }
+    val likedPlaylist = (extra ?: ownState).likedPlaylist.takeIf { includeLikedPlaylist }
+    val likedPlaylistRef = likedPlaylist?.ref
+    val likedPlaylistTitle = stringResource(R.string.library_liked_playlist_title)
     val displayed = remember(page, showArtists, playlistFilter, collection, ownState.items, extra?.items) {
         if (page == LibraryPage.Playlists && !showArtists) when (playlistFilter) {
             "created" -> if (collection == LibraryCollection.CREATED_PLAYLISTS) ownState.items else extra?.items.orEmpty()
@@ -863,12 +875,13 @@ fun SourceLibraryScreen(
             else -> (extra?.items.orEmpty() + ownState.items).distinctBy { it.ref }
         } else ownState.items
     }
-    val filtered = remember(displayed, query.text) {
+    val filtered = remember(displayed, query.text, likedPlaylistRef, likedPlaylistTitle) {
         val needle = query.text.trim()
         if (needle.isEmpty()) displayed
         else displayed.filter { item -> item.title.contains(needle, true) || when (item) {
             is SourceItem.TrackItem -> item.track.artists.any { it.name.contains(needle, true) } || item.track.album.title.contains(needle, true)
-            is SourceItem.PlaylistItem -> item.playlist.creatorName.contains(needle, true)
+            is SourceItem.PlaylistItem -> item.playlist.creatorName.contains(needle, true) ||
+                (item.ref == likedPlaylistRef && likedPlaylistTitle.contains(needle, true))
             is SourceItem.AlbumItem -> item.album.artists.any { it.name.contains(needle, true) }
             is SourceItem.ArtistItem -> item.artist.name.contains(needle, true)
         } }
@@ -1101,13 +1114,20 @@ fun SourceLibraryScreen(
                                 }
                             }
                             is SourceItem.PlaylistItem -> {
+                                val isLikedPlaylist = item.ref == likedPlaylistRef
                                 val onPlaylistClick = remember(nav, item.ref) {
                                     { navigateSourceContent(nav, item.ref) }
                                 }
-                                LandscapeMediaRow(modifier = rowPaddingModifier, image = item.artworkUrl,
-                                    title = item.title, artist = item.playlist.creatorName, detail = stringResource(R.string.playlist_song_count, item.playlist.trackCount),
-                                    onClick = onPlaylistClick, navigationArrow = true,
-                                    showPressIndication = true, showDivider = item.ref != lastFilteredRef)
+                                LibraryPlaylistRow(
+                                    modifier = rowPaddingModifier,
+                                    image = if (isLikedPlaylist) likedPlaylist?.artworkUrl.orEmpty() else item.artworkUrl,
+                                    title = if (isLikedPlaylist) likedPlaylistTitle else item.title,
+                                    creator = item.playlist.creatorName,
+                                    trackCount = item.playlist.trackCount,
+                                    onClick = onPlaylistClick,
+                                    showDivider = item.ref != lastFilteredRef,
+                                    isLikedPlaylist = isLikedPlaylist,
+                                )
                             }
                             else -> Unit
                         }

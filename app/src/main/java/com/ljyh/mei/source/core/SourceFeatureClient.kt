@@ -129,6 +129,11 @@ class BoundSourceFeatures internal constructor(
         return capability.featureArtwork(url).also { ensureCurrent() }
     }
 
+    internal suspend fun likedPlaylist(): SourcePlaylist? {
+        ensureCurrent()
+        return router.likedPlaylist(owner, revision).also { ensureCurrent() }
+    }
+
     suspend fun track(value: JsonObject): Track {
         ensureCurrent()
         val capability = owner as? SourceFeatureContentCapability ?: throw SourceException(SourceErrorCode.UNSUPPORTED)
