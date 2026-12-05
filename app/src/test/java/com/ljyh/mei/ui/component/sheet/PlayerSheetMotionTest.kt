@@ -214,8 +214,14 @@ class PlayerSheetMotionTest {
             val classFile = bytecode.toString(Charsets.ISO_8859_1)
             assertFalse("$name must not contain an unresolved compiler type",
                 classFile.contains("error/NonExistentClass"))
+            // Kotlin 2.5 emits this helper for an unmatched branch of an exhaustive when.
+            val materialBytecode = if (classFile.contains("kotlin/internal/ThrowNoWhenBranchMatchedExceptionKt") &&
+                classFile.contains("throwNoWhenBranchMatchedException")
+            ) {
+                classFile.replace("(Ljava/lang/Object;)Ljava/lang/Void;", "")
+            } else classFile
             assertFalse("$name must not erase material/filter objects to Void",
-                classFile.contains("java/lang/Void"))
+                materialBytecode.contains("java/lang/Void"))
         }
     }
 
