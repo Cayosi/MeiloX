@@ -78,7 +78,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -168,7 +167,6 @@ import com.ljyh.mei.ui.component.home.rememberHomeRowFlingBehavior
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.testTag
 import com.ljyh.mei.ui.component.playlist.rememberFavoriteTrackIds
-import com.ljyh.mei.ui.component.playlist.songListDividerColor
 import com.ljyh.mei.ui.component.playlist.FavoriteTrackStar
 import com.ljyh.mei.source.api.TrackRefCodec
 import com.ljyh.mei.ui.component.item.AlternateVersionBadge
@@ -983,7 +981,7 @@ fun SourceLibraryScreen(
             visibleItems.any { val key = it.key; key is String && key in activeArtworks } && visibleItems.all {
                 when (val key = it.key) {
                     "source-library-large-title", "source-library-search", "source-library-pages",
-                    "source-library-play-all", "source-library-top-divider" -> true
+                    "source-library-play-all" -> true
                     else -> key is String && key in activeArtworks
                 }
             }
@@ -1065,10 +1063,6 @@ fun SourceLibraryScreen(
                     } else if (page == LibraryPage.History) {
                         libraryHistoryItems(historyState, player, query.text.trim())
                     } else {
-                    if (page in setOf(LibraryPage.Playlists, LibraryPage.Songs) && filtered.isNotEmpty()) item("source-library-top-divider") {
-                        HorizontalDivider(Modifier.padding(horizontal = if (landscape) 0.dp else 4.dp),
-                            thickness = 0.5.dp, color = songListDividerColor())
-                    }
                     if (page == LibraryPage.Albums) {
                         if (mergePodcasts && hasCoreCollection) item("source-library-albums-heading") {
                             Box(Modifier.padding(bottom = 12.dp)) { LibraryCollectionHeading(stringResource(R.string.library_page_albums)) }
@@ -1172,8 +1166,8 @@ fun SourceLibraryScreen(
             if (canLocateLikedTrack && !searchActive && query.text.isBlank() && filtered.isNotEmpty()) {
                 SourceTrackLocateButton(
                     viewModel, libraryRequest, ownState, listState,
-                    // Search, play actions, divider, and the optional title and page tabs.
-                    leadingItems = 3 + (if (landscape) 0 else 1) + (if (category == null) 1 else 0),
+                    // Search, play actions, and the optional title and page tabs.
+                    leadingItems = 2 + (if (showsLargeTitle) 1 else 0) + (if (category == null) 1 else 0),
                     modifier = Modifier.align(Alignment.BottomEnd),
                 )
             }

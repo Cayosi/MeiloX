@@ -55,6 +55,11 @@ import io.github.neoruaa.glasmio.icons.SfIcon
 
 private val PortraitSongCoverShape = ContinuousRoundedRectangle(songListCoverCornerRadius(false))
 private val LandscapeSongCoverShape = ContinuousRoundedRectangle(songListCoverCornerRadius(true))
+private val MediaRowAccessorySize = 44.dp
+private val PortraitMenuOffset = 8.dp
+private val LandscapeMenuOffset = (-8).dp
+private val PortraitMenuIconSize = 16.dp
+private val LandscapeMenuIconSize = 18.dp
 
 /** Shared landscape catalog columns; the album column follows the available viewport. */
 @Composable
@@ -84,6 +89,7 @@ internal fun LandscapeMediaRow(
     prioritizeDetail: Boolean = false,
     artworkShape: Shape = if (landscape) LandscapeSongCoverShape else PortraitSongCoverShape,
     artworkSize: Dp = songListCoverSize(landscape),
+    artworkSpacing: Dp? = null,
     artwork: @Composable (Modifier) -> Unit = { PlayingImageView(image, false, it, trackRef) },
 ) {
     val colors = LocalGlassColors.current
@@ -113,6 +119,7 @@ internal fun LandscapeMediaRow(
             prioritizeDetail = prioritizeDetail,
             artworkShape = artworkShape,
             artworkSize = artworkSize,
+            artworkSpacing = artworkSpacing,
             artwork = artwork,
         )
         return
@@ -138,7 +145,7 @@ internal fun LandscapeMediaRow(
                     Modifier.align(Alignment.CenterStart).offset(x = (-18).dp),
                 )
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().padding(vertical = artworkSpacing?.div(2) ?: 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -175,14 +182,20 @@ internal fun LandscapeMediaRow(
                         fontSize = 16.sp, color = suffixColor ?: colors.secondaryContent,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onMore != null) {
-                        MediaRowMenuButton(Modifier.offset(x = (-8).dp), 18.dp, menuAnchorState, onMore)
+                        MediaRowMenuButton(Modifier.offset(x = LandscapeMenuOffset), LandscapeMenuIconSize, menuAnchorState, onMore)
                     } else if (navigationArrow) {
-                        MediaRowDisclosureChevron(endPadding = 0.dp)
+                        MediaRowDisclosureChevron(LandscapeMenuOffset, LandscapeMenuIconSize)
                     }
                 }
             }
             footer?.invoke()
-            if (showDivider) HorizontalDivider(Modifier.padding(start = 60.dp), thickness = 0.5.dp, color = songListDividerColor())
+            if (showDivider) {
+                if (artworkSpacing == null) {
+                    HorizontalDivider(Modifier.padding(start = artworkSize + 12.dp), thickness = 0.5.dp, color = songListDividerColor())
+                } else {
+                    DetailTrackDivider(artworkSize = artworkSize, reserveSpace = false)
+                }
+            }
         }
     }
 }
@@ -213,6 +226,7 @@ internal fun PortraitMediaRow(
     prioritizeDetail: Boolean = false,
     artworkShape: Shape = PortraitSongCoverShape,
     artworkSize: Dp = songListCoverSize(false),
+    artworkSpacing: Dp? = null,
     artwork: @Composable (Modifier) -> Unit = { PlayingImageView(image, false, it, trackRef) },
 ) {
     val colors = LocalGlassColors.current
@@ -236,7 +250,7 @@ internal fun PortraitMediaRow(
                     Modifier.align(Alignment.CenterStart).offset(x = (-16).dp),
                 )
                 Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().padding(vertical = artworkSpacing?.div(2) ?: 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -282,14 +296,13 @@ internal fun PortraitMediaRow(
                         }
                     }
                     if (onMore != null) {
-                        MediaRowMenuButton(Modifier.offset(x = 8.dp), 16.dp, menuAnchorState, onMore)
+                        MediaRowMenuButton(Modifier.offset(x = PortraitMenuOffset), PortraitMenuIconSize, menuAnchorState, onMore)
                     } else if (navigationArrow) {
-                        // The library page and row already supply 20dp of Settings' 32dp inset.
-                        MediaRowDisclosureChevron(endPadding = 12.dp)
+                        MediaRowDisclosureChevron(PortraitMenuOffset, PortraitMenuIconSize)
                     }
                 }
             }
-            if (showDivider) DetailTrackDivider()
+            if (showDivider) DetailTrackDivider(artworkSize = artworkSize, reserveSpace = artworkSpacing == null)
         }
         footer?.let { progress ->
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth()) { progress() }
@@ -298,8 +311,9 @@ internal fun PortraitMediaRow(
 }
 
 @Composable
-private fun MediaRowDisclosureChevron(endPadding: Dp) {
-    Box(Modifier.size(44.dp).padding(end = endPadding), contentAlignment = Alignment.CenterEnd) {
+private fun MediaRowDisclosureChevron(menuOffset: Dp, menuIconSize: Dp) {
+    val endPadding = (MediaRowAccessorySize - menuIconSize) / 2 - menuOffset
+    Box(Modifier.size(MediaRowAccessorySize).padding(end = endPadding), contentAlignment = Alignment.CenterEnd) {
         Box(Modifier.size(width = 8.dp, height = 22.dp), contentAlignment = Alignment.Center) {
             SfIcon(
                 "chevron.forward",
@@ -379,7 +393,7 @@ private fun MediaRowMenuButton(
 ) {
     TrackMenuTrigger(menuAnchorState, onMore) { trigger, openMenu ->
         Box(
-            Modifier.size(44.dp).then(offset)
+            Modifier.size(MediaRowAccessorySize).then(offset)
                 .clip(CircleShape)
                 .then(trigger)
                 .clickable(interactionSource = null, indication = null, onClick = openMenu),

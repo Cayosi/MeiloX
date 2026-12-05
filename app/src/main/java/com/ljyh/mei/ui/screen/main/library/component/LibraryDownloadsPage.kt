@@ -1,6 +1,5 @@
 package com.ljyh.mei.ui.screen.main.library.component
 
-import com.ljyh.mei.ui.component.playlist.songListDividerColor
 import com.ljyh.mei.ui.component.sheet.MeiloXBottomSheet
 import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
 import com.ljyh.mei.ui.component.sheet.rememberMeiloXSheetDismissal
@@ -272,9 +271,6 @@ internal fun LibraryDownloadsPage(
                 Text(stringResource(if (search.text.isNotBlank()) R.string.no_search_results else R.string.local_library_empty), style = IosTypography.headline, color = colors.content)
                 if (search.text.isBlank()) Text(stringResource(R.string.local_library_empty_hint), style = IosTypography.subheadline, color = colors.secondaryContent)
             }
-        }
-        if (entries.isNotEmpty()) item("offline-top-divider") {
-            androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = if (landscape) 0.dp else 4.dp), thickness = 0.5.dp, color = songListDividerColor())
         }
         items(entries, key = { it.key }, contentType = { "offline-song" }) { entry ->
             Box(Modifier.padding(horizontal = if (landscape) 0.dp else 4.dp)) {

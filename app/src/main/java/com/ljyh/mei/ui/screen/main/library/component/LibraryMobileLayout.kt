@@ -6,7 +6,6 @@ import com.ljyh.mei.ui.component.item.rememberTrackMenuAnchorState
 import com.ljyh.mei.ui.component.item.trackPressViewport
 import io.github.neoruaa.glasmio.scaffold.glasmioHorizontalEdgeToEdge
 import io.github.neoruaa.glasmio.scaffold.glasmioHorizontalContentPadding
-import com.ljyh.mei.ui.component.playlist.songListDividerColor
 import io.github.neoruaa.glasmio.scaffold.rememberGlasmioHeaderScrollEdgeState
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
@@ -38,7 +37,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -451,9 +449,6 @@ fun LibraryMobileLayout(
                                         )
                                     }
                                 }
-                                item(key = "liked-top-divider") {
-                                    HorizontalDivider(modifier = Modifier.padding(horizontal = if (isLandscape) 0.dp else 4.dp), thickness = 0.5.dp, color = songListDividerColor())
-                                }
                                 items(
                                     count = likedSongs.itemCount,
                                     key = likedSongs.itemKey { "liked-${it.id}" },
@@ -535,9 +530,6 @@ fun LibraryMobileLayout(
                                         SfSymbol.MusicNoteList,
                                     )
                                 }
-                            }
-                            if (visiblePlaylists.isNotEmpty()) item(key = "playlist-top-divider") {
-                                HorizontalDivider(modifier = Modifier.padding(horizontal = if (isLandscape) 0.dp else 4.dp), thickness = 0.5.dp, color = songListDividerColor())
                             }
                             items(visiblePlaylists, key = { "playlist-${it.id}" }, contentType = { "playlist" }) { playlist ->
                                 LibraryPlaylistRow(
@@ -768,6 +760,7 @@ internal fun LibraryPlaylistRow(
         fullWidthTrackPress = true,
         showDivider = showDivider,
         artworkSize = LibraryPlaylistArtworkSize,
+        artworkSpacing = 16.dp,
         artwork = { coverModifier ->
             if (isLikedPlaylist) LikedPlaylistArtwork(image, coverModifier)
             else PlayingImageView(image, false, coverModifier)

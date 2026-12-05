@@ -279,16 +279,17 @@ internal fun DetailTrackDivider(
     showArtwork: Boolean = true,
     selectionMode: Boolean = false,
     fullWidth: Boolean = false,
+    artworkSize: Dp? = null,
+    reserveSpace: Boolean = true,
 ) {
     val dividerColor = songListDividerColor()
     val compactRows = rememberDeviceInfo().isLandscape
-    val artworkSize = songListCoverSize(compactRows)
     val leadingInset = if (fullWidth) 0.dp else {
-        (if (showArtwork) artworkSize else maxOf(albumTrackNumberWidth(), DetailTrackIndicatorWidth)) +
+        (if (showArtwork) artworkSize ?: songListCoverSize(compactRows) else maxOf(albumTrackNumberWidth(), DetailTrackIndicatorWidth)) +
             12.dp +
             (if (selectionMode) 36.dp else 0.dp)
     }
-    if (!compactRows && !fullWidth) {
+    if (!reserveSpace || (!compactRows && !fullWidth)) {
         Box(Modifier.fillMaxWidth().padding(start = leadingInset).height(0.dp).drawBehind {
             drawLine(dividerColor, Offset.Zero, Offset(size.width, 0f), strokeWidth = 0.5.dp.toPx())
         })
