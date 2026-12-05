@@ -236,7 +236,7 @@ fun PlayerQualityDropdown(
                         onLocalSourceSelected()
                         close()
                     },
-                    systemName = if (isPlayingLocalSource) "checkmark" else null,
+                    checked = isPlayingLocalSource,
                     backdrop = childBackdrop,
                 )
             }
@@ -247,7 +247,7 @@ fun PlayerQualityDropdown(
                         onQualitySelected(option)
                         close()
                     },
-                    systemName = if (selectOnlineQuality && option == quality) "checkmark" else null,
+                    checked = selectOnlineQuality && option == quality,
                     backdrop = childBackdrop,
                 )
             }

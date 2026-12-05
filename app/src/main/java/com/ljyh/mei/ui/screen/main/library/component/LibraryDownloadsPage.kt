@@ -297,7 +297,11 @@ internal fun LibraryDownloadsPage(
         collapsedDescription = stringResource(R.string.menu_collapsed),
         onDismiss = { sortOpen = false },
         items = DownloadLibrarySort.entries.map { value ->
-            GlasmioCascadingMenuItem(stringResource(value.labelRes()), systemName = if (value == sort) "checkmark" else null, onClick = { sort = value })
+            GlasmioCascadingMenuItem(
+                title = stringResource(value.labelRes()),
+                checked = value == sort,
+                onClick = { sort = value },
+            )
         },
     )
     allEntries.firstOrNull { it.key == selection?.first }?.let { entry ->

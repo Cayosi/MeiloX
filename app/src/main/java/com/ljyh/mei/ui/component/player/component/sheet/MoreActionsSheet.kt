@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.R
@@ -50,6 +51,10 @@ import com.ljyh.mei.ui.model.PlayerAction
 import com.ljyh.mei.ui.model.SortOrder
 import com.ljyh.mei.data.model.MediaMetadata
 import com.ljyh.mei.ui.model.availableFor
+
+private const val SortMenuItemCount = 4
+private val SortMenuItemHeight = 44.dp
+private val SortMenuSeparatorHeight = 20.dp
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -114,8 +119,11 @@ fun MoreActionsSheet(
                     GlasmioMenu(
                         expanded = showSortOptions,
                         onExpandedChange = { showSortOptions = it },
-                        itemCount = 4,
-                        heightOverride = 208.dp,
+                        itemCount = SortMenuItemCount,
+                        heightOverride = with(LocalDensity.current) {
+                            (SortMenuItemCount * SortMenuItemHeight.roundToPx() +
+                                SortMenuSeparatorHeight.roundToPx() + 2 * 10.dp.roundToPx()).toDp()
+                        },
                         keepAnchorVisible = false,
                         anchor = { openMenu ->
                             GlasmioSheetToolbarButton(
@@ -155,7 +163,10 @@ fun MoreActionsSheet(
                                 close()
                             },
                         )
-                        Box(Modifier.fillMaxWidth().height(12.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier.fillMaxWidth().height(SortMenuSeparatorHeight),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 thickness = 0.5.dp,
@@ -165,6 +176,7 @@ fun MoreActionsSheet(
                         GlasmioMenuItem(
                             title = stringResource(R.string.more_actions_order_title),
                             systemName = "line.3.horizontal", backdrop = childBackdrop,
+                            rowHeight = SortMenuItemHeight,
                             onClick = { draft = moreActions.toList(); close() },
                         )
                     }
@@ -248,7 +260,8 @@ private fun SortOptionMenuItem(
     GlasmioMenuItem(
         title = title,
         onClick = onClick,
-        systemName = if (selected) "checkmark" else null,
+        checked = selected,
         backdrop = backdrop,
+        rowHeight = SortMenuItemHeight,
     )
 }

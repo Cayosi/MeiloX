@@ -40,7 +40,7 @@ fun CommentSortAction(
                     onSortTypeChange(type)
                     close()
                 },
-                systemName = if (sortType == type) "checkmark" else null,
+                checked = sortType == type,
                 backdrop = childBackdrop,
             )
         }

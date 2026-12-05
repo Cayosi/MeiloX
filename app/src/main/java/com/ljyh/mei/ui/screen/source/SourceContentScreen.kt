@@ -215,7 +215,7 @@ internal fun sourceItemSubtitle(item: SourceItem): String = when (item) {
 
 @Composable
 internal fun sourceOptionsHeaderAction(
-    key: String, icon: String, description: String, selected: String,
+    key: String, icon: String, description: String, selected: String?,
     options: List<Pair<String, String>>, onSelect: (String) -> Unit,
 ): GlasmioHeaderAction {
     var expanded by remember { mutableStateOf(false) }
@@ -225,7 +225,7 @@ internal fun sourceOptionsHeaderAction(
         menuAnchorState = anchor, externalAnchorBounds = anchor.liveBounds,
         onClosed = { val next = pending; pending = null; next?.let(onSelect) }, anchor = {}) { backdrop, close ->
         options.forEach { (id, title) ->
-            GlasmioMenuItem(title, systemName = if (id == selected) "checkmark" else null, backdrop = backdrop,
+            GlasmioMenuItem(title, checked = selected?.let { id == it }, backdrop = backdrop,
                 onClick = { pending = id.takeUnless { it == selected }; close() })
         }
         if (options.isEmpty()) GlasmioMenuItem("暂无内容", enabled = false, backdrop = backdrop, onClick = {})

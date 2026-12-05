@@ -93,7 +93,7 @@ fun sourcePickerHeaderAction(
         choices.forEach { provider ->
             GlasmioMenuItem(
                 title = provider.displayName,
-                systemName = if (provider.id == selectedId) "checkmark" else null,
+                checked = provider.id == selectedId,
                 backdrop = childBackdrop,
                 onClick = {
                     pendingSelection = provider.id.takeUnless { it == selectedId }
