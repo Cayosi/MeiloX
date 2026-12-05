@@ -2,6 +2,7 @@ package com.ljyh.mei.data.model
 
 import com.google.gson.annotations.SerializedName
 import com.ljyh.mei.source.core.BoundSourceFeatures
+import com.mocharealm.accompanist.lyrics.core.model.SyncedLyrics
 
 data class Lyric(
     @SerializedName("code")
@@ -33,6 +34,9 @@ data class Lyric(
 ) {
     @Transient
     internal var privateSession: BoundSourceFeatures? = null
+
+    @Transient
+    internal var cloudLineLyrics: SyncedLyrics? = null
 
     data class Klyric(
         @SerializedName("lyric")

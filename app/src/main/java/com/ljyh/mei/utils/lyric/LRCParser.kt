@@ -1,6 +1,7 @@
 package com.ljyh.mei.utils.lyric
 
 import com.mocharealm.accompanist.lyrics.core.model.SyncedLyrics
+import com.mocharealm.accompanist.lyrics.core.model.karaoke.KaraokeLine
 import com.mocharealm.accompanist.lyrics.core.model.synced.UncheckedSyncedLine
 import com.mocharealm.accompanist.lyrics.core.parser.ILyricsParser
 import com.mocharealm.accompanist.lyrics.core.utils.LrcMetadataHelper
@@ -40,6 +41,43 @@ object LRCParser : ILyricsParser {
             .filter { it.content.isNotBlank() }
 
         return SyncedLyrics(lines = finalLines)
+    }
+
+    internal fun parseCloudWithWordTiming(mainLrc: String, wordLyrics: SyncedLyrics): SyncedLyrics? {
+        val rawLines = mainLrc.lines()
+        val offset = extractLyricHeaderOffsetMs(rawLines)
+        val linesByStart = LrcMetadataHelper.removeAttributes(rawLines)
+            .flatMap { parseLine(it) }
+            .groupBy { it.start }
+        // YRC credits are synthetic one-millisecond rows.
+        val wordsByStart = wordLyrics.lines.filterIsInstance<KaraokeLine.MainKaraokeLine>()
+            .filter { it.duration > 1 }
+            .groupBy { it.start }
+        val adjustedStartCounts = linesByStart.keys
+            .groupingBy { shiftHeaderTimestamp(it, offset) }.eachCount()
+
+        var foundPair = false
+        val merged = linesByStart.entries.sortedBy { it.key }.flatMap { (rawStart, lines) ->
+            val start = shiftHeaderTimestamp(rawStart, offset)
+            val words = wordsByStart[start]?.singleOrNull()
+            val mainText = words?.syllables?.joinToString("") { it.content }?.trim()
+            val main = lines.singleOrNull { it.content == mainText }
+            // The word-timed track is the independent evidence for which text is sung.
+            if (main != null && adjustedStartCounts[start] == 1 && lines.size == 2 &&
+                lines.all { it.content.isNotBlank() && !it.content.startsWith("//") }
+            ) {
+                foundPair = true
+                val translation = lines.first { it !== main }
+                listOf(main.copy(start = start, translation = translation.content))
+            } else {
+                lines.map { it.copy(start = start) }
+            }
+        }
+        return if (foundPair) {
+            SyncedLyrics(lines = merged.rearrangeTime().map { it.toSyncedLine() }.filter { it.content.isNotBlank() })
+        } else {
+            null
+        }
     }
 
     override fun canParse(content: String): Boolean {

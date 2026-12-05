@@ -2,7 +2,6 @@ package com.ljyh.mei.utils.lyric
 
 import com.ljyh.mei.data.model.availableLrc
 import com.ljyh.mei.data.model.wordTimedRomanization
-import com.ljyh.mei.data.model.wordTimedTranslation
 import com.ljyh.mei.ui.model.LyricData
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.model.LyricSourceData
@@ -28,14 +27,14 @@ internal fun buildLyricVariants(
         lyric.yrc?.lyric?.takeIf(String::isNotBlank)?.let { yrc ->
             addVersion(LyricSource.NetEaseCloudMusic, true) {
                 attachPhonetics(
-                    YRCParser.parse(yrc, lyric.wordTimedTranslation),
+                    lyric.parseNetEaseYrc(yrc),
                     lyric.wordTimedRomanization,
                 )
             }
         }
         lyric.availableLrc?.takeIf(String::isNotBlank)?.let { lrc ->
             addVersion(LyricSource.NetEaseCloudMusic, false) {
-                attachPhonetics(LRCParser.parse(lrc, lyric.tlyric?.lyric), lyric.romalrc?.lyric)
+                attachPhonetics(lyric.parseNetEaseLrc(lrc), lyric.romalrc?.lyric)
             }
         }
     }

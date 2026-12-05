@@ -1501,24 +1501,26 @@ class ScriptPluginPolicyTest {
         assertNotEquals(revision(legacy, false), revision(verified, false))
     }
 
-    @Test fun privateLyricRequestsNeverFollowRedirects() = runTest {
+    @Test fun privateLyricRequestsUseAccountIdWithoutCookiesOrRedirects() = runTest {
         val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
         val requests = java.util.concurrent.ConcurrentLinkedQueue<Pair<String, String?>>()
         server.createContext("/") { exchange ->
-            requests.add(exchange.requestURI.path to exchange.requestHeaders.getFirst("Cookie"))
+            requests.add(exchange.requestURI.toString() to exchange.requestHeaders.getFirst("Cookie"))
             exchange.responseHeaders.add("Location", "/redirected")
             exchange.sendResponseHeaders(if (exchange.requestURI.path == "/redirected") 204 else 302, -1)
             exchange.close()
         }
         server.start()
         val client = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
-            chain.proceed(chain.request().newBuilder().url("http://127.0.0.1:${server.address.port}/lyric").build())
+            val request = chain.request()
+            val url = request.url.newBuilder().scheme("http").host("127.0.0.1").port(server.address.port).build()
+            chain.proceed(request.newBuilder().url(url).build())
         }.build()
         try {
             val policy = ScriptNetworkPolicy(listOf("interface.music.163.com"))
             ScriptNetworkPolicy::class.java.getDeclaredField("client").apply { isAccessible = true }.set(policy, client)
-            assertNull(NeteaseCloudLyricClient(policy).fetch("1", "7", "fixture") {})
-            assertEquals(listOf("/lyric" to "MUSIC_U=fixture"), requests.toList())
+            assertNull(NeteaseCloudLyricClient(policy).fetch("1", "7") {})
+            assertEquals(listOf("/api/cloud/lyric/get?songId=1&userId=7&kv=0&lv=0" to null), requests.toList())
         } finally {
             server.stop(0)
             client.dispatcher.executorService.shutdown()

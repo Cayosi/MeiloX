@@ -120,15 +120,14 @@ internal class ScriptMusicProvider(
     private val cloudLyrics by lazy { NeteaseCloudLyricClient(network) }
 
     internal suspend fun cloudLyric(songId: String, userId: String, revision: String?): Lyric? {
-        if (localSession?.value?.authenticated != true) return null
-        fun currentToken(): String? {
+        fun isCurrentSession(): Boolean {
             ensureCurrent()
-            if (status != SourceStatus.READY || sessionRevision.value != revision) return null
-            return BundledSourceProvisioner.verifiedAccountToken(storage(), userId)
+            return status == SourceStatus.READY && localSession?.value?.authenticated == true &&
+                sessionRevision.value == revision
         }
-        val token = currentToken() ?: return null
-        return cloudLyrics.fetch(songId, userId, token) {
-            if (currentToken() != token) throw CancellationException("Cloud lyric account changed")
+        if (!isCurrentSession()) return null
+        return cloudLyrics.fetch(songId, userId) {
+            if (!isCurrentSession()) throw CancellationException("Cloud lyric session changed")
         }
     }
 

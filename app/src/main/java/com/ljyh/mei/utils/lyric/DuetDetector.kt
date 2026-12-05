@@ -1,6 +1,6 @@
 package com.ljyh.mei.utils.lyric
 
-import com.ljyh.mei.data.model.wordTimedTranslation
+import com.ljyh.mei.data.model.Lyric
 import com.ljyh.mei.ui.model.LyricData
 import com.ljyh.mei.ui.model.LyricSource
 import com.ljyh.mei.ui.model.LyricSourceData
@@ -30,7 +30,6 @@ class DuetDetector @Inject constructor() {
         val qqLine = qq.lrcContent?.takeIf { it.isNotBlank() }
             ?: qq.lyric.lyric.takeIf { it.isNotBlank() }
 
-        val netTranslation = netease.lyric.tlyric?.lyric?.takeIf { it.isNotBlank() }
         val qqTranslation = qq.lyric.trans.takeIf { it.isNotBlank() }
 
         val winner = determineWinner(netVerbatim, qqVerbatim, netLine, qqLine) ?: return null
@@ -41,12 +40,13 @@ class DuetDetector @Inject constructor() {
 
         return when (winner) {
             "netease" -> buildOutput(
-                netVerbatim, netLine, netTranslation, duet, LyricSource.NetEaseCloudMusic,
-                wordTimedTranslation = netease.lyric.wordTimedTranslation,
+                netVerbatim, netLine, duet, LyricSource.NetEaseCloudMusic,
+                netease = netease.lyric,
             )
             "qq" -> buildOutput(
-                qqVerbatim, qqLine, qqTranslation, duet, LyricSource.QQMusic,
-                duetLrc = netLine
+                qqVerbatim, qqLine, duet, LyricSource.QQMusic,
+                translation = qqTranslation,
+                duetLrc = netLine,
             )
             else -> null
         }
@@ -55,12 +55,10 @@ class DuetDetector @Inject constructor() {
     fun singleDuet(source: LyricSourceData.NetEase): LyricData? {
         val verbatim = source.lyric.yrc?.lyric?.takeIf { it.isNotBlank() }
         val line = source.lyric.lrc?.lyric?.takeIf { it.isNotBlank() } ?: return null
-        val translation = source.lyric.tlyric?.lyric?.takeIf { it.isNotBlank() }
-
         val duet = if (isDuetLikely(line)) detectDuetLocally(line) else null
         return buildOutput(
-            verbatim, line, translation, duet, LyricSource.NetEaseCloudMusic,
-            wordTimedTranslation = source.lyric.wordTimedTranslation,
+            verbatim, line, duet, LyricSource.NetEaseCloudMusic,
+            netease = source.lyric,
         )
     }
 
@@ -88,17 +86,14 @@ class DuetDetector @Inject constructor() {
     private fun buildOutput(
         verbatim: String?,
         line: String?,
-        translation: String?,
         duet: List<DuetSegment>?,
         source: LyricSource,
+        translation: String? = null,
         duetLrc: String? = line,
-        wordTimedTranslation: String? = translation,
+        netease: Lyric? = null,
     ): LyricData? {
         if (verbatim != null) {
-            val parsed = when (source) {
-                LyricSource.QQMusic -> QRCParser.parse(verbatim, translation)
-                else -> YRCParser.parse(verbatim, wordTimedTranslation)
-            }
+            val parsed = netease?.parseNetEaseYrc(verbatim) ?: QRCParser.parse(verbatim, translation)
             val lyrics = if (duet != null) applyDuetAlignment(parsed, duet, duetLrc) else parsed
             if (lyrics.lines.isNotEmpty()) {
                 return LyricData(
@@ -109,7 +104,7 @@ class DuetDetector @Inject constructor() {
             }
         }
         if (line != null) {
-            val parsed = LRCParser.parse(line, translation)
+            val parsed = netease?.parseNetEaseLrc(line) ?: LRCParser.parse(line, translation)
             val lyrics = if (duet != null) applyDuetAlignment(parsed, duet, duetLrc) else parsed
             if (lyrics.lines.isNotEmpty()) {
                 return LyricData(
