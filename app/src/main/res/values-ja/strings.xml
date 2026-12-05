@@ -467,6 +467,9 @@
   <string name="app_tab_search">検索</string>
   <string name="library_page_songs">曲</string>
   <string name="library_page_playlists">プレイリスト</string>
+  <string name="library_page_artists">アーティスト</string>
+  <string name="library_followed_artists">フォロー中のアーティスト</string>
+  <string name="library_empty_followed_artists">フォロー中のアーティストはいません</string>
   <string name="library_page_podcasts">ポッドキャスト</string>
   <string name="library_page_downloads">ダウンロード</string>
   <string name="library_page_cloud">クラウド</string>

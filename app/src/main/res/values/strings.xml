@@ -472,6 +472,9 @@
     <string name="app_tab_search">Search</string>
     <string name="library_page_songs">Songs</string>
     <string name="library_page_playlists">Playlists</string>
+    <string name="library_page_artists">Artists</string>
+    <string name="library_followed_artists">Followed Artists</string>
+    <string name="library_empty_followed_artists">No followed artists</string>
     <string name="library_page_podcasts">Podcasts</string>
     <string name="library_page_downloads">Downloads</string>
     <string name="library_page_cloud">Cloud</string>

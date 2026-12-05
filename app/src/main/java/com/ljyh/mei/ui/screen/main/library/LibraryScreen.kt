@@ -48,15 +48,21 @@ fun LibraryScreen(
     val providerId = settings?.preferredBrowseProvider
     when {
         providerId == null -> MeiloXLoadingPage(
-            title = stringResource(category?.titleRes ?: R.string.app_tab_library),
+            title = stringResource(when (category) {
+                null -> R.string.app_tab_library
+                LibraryPage.Artists -> R.string.library_followed_artists
+                else -> category.titleRes
+            }),
             onNavigateBack = if (isNavigationTab) null else ({ nav.navigateUp() }),
         )
         category == LibraryPage.Downloads -> SourceLibraryScreen(isNavigationTab = isNavigationTab, category = category)
-        category == null || category == LibraryPage.Songs || category == LibraryPage.Playlists || category == LibraryPage.Albums -> {
+        category == null || category == LibraryPage.Songs || category == LibraryPage.Playlists ||
+            category == LibraryPage.Albums || category == LibraryPage.Artists -> {
             SourceLibraryScreen(isNavigationTab = isNavigationTab, initialCollection = when (category) {
                 LibraryPage.Songs -> LibraryCollection.LIKED_TRACKS
                 LibraryPage.Playlists -> LibraryCollection.SAVED_PLAYLISTS
                 LibraryPage.Albums -> LibraryCollection.SAVED_ALBUMS
+                LibraryPage.Artists -> LibraryCollection.FOLLOWED_ARTISTS
                 else -> null
             }, category = category)
         }

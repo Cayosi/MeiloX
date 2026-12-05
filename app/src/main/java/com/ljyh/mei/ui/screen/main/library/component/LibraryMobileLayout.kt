@@ -227,7 +227,7 @@ fun LibraryMobileLayout(
     mergeAlbumPodcasts: Boolean = false,
     sourceAction: (@Composable () -> GlasmioHeaderAction)? = null,
 ) {
-    val pages = LibraryPage.entries.filter { !mergeAlbumPodcasts || it != LibraryPage.Podcasts }
+    val pages = LibraryPage.entries.filter { it != LibraryPage.Artists && (!mergeAlbumPodcasts || it != LibraryPage.Podcasts) }
     val listState = rememberLazyListState()
     val tabPosition = remember {
         Animatable(pages.indexOf(selectedPage).coerceAtLeast(0).toFloat(), 0.001f)
@@ -600,7 +600,7 @@ fun LibraryMobileLayout(
                             }
                         }
 
-                        LibraryPage.Downloads -> Unit
+                        LibraryPage.Artists, LibraryPage.Downloads -> Unit
 
                         LibraryPage.Cloud -> {
                             cloudState?.let { state ->

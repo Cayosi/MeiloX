@@ -4,6 +4,8 @@ import com.ljyh.mei.constants.LibraryStyle
 import com.ljyh.mei.ui.screen.playlist.collectPlaylistTracksIncrementally
 import com.ljyh.mei.data.model.room.Playlist
 import com.ljyh.mei.di.repository.observeOwnedPlaylists
+import com.ljyh.mei.source.api.LibraryCollection
+import com.ljyh.mei.ui.screen.source.sourceLibraryPages
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -222,6 +224,23 @@ class LibraryCollectionsTest {
             LibraryCollectionPage(emptyList(), 0, false)
         }
         assertTrue(empty.isEmpty())
+    }
+
+    @Test
+    fun followedArtistsIsATabAfterAlbumsOnlyInTheDefaultStyle() {
+        val collections = setOf(LibraryCollection.SAVED_ALBUMS, LibraryCollection.FOLLOWED_ARTISTS)
+        assertEquals(
+            listOf(LibraryPage.Albums, LibraryPage.Artists, LibraryPage.Downloads),
+            sourceLibraryPages(collections, downloads = true, style = LibraryStyle.Default),
+        )
+        assertEquals(
+            listOf(LibraryPage.Albums, LibraryPage.Downloads),
+            sourceLibraryPages(collections, downloads = true, style = LibraryStyle.AppleMusic),
+        )
+        assertEquals(
+            listOf(LibraryPage.Albums, LibraryPage.Downloads),
+            sourceLibraryPages(collections - LibraryCollection.FOLLOWED_ARTISTS, downloads = true, style = LibraryStyle.Default),
+        )
     }
 
     @Test

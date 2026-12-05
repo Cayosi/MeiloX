@@ -121,7 +121,7 @@ fun AppearanceSettings(
     val cloudMusicEnabled by rememberPreference(CloudMusicEnabledKey, true)
     val historyEnabled by rememberPreference(ListeningHistoryEnabledKey, true)
     val libraryDefaultPages = LibraryPage.entries.filter { page ->
-        when (page.requiredFeature) {
+        page != LibraryPage.Artists && when (page.requiredFeature) {
             ContentFeature.Podcasts -> podcastsEnabled && libraryStyle == LibraryStyle.AppleMusic
             ContentFeature.Downloads -> downloadsEnabled
             ContentFeature.CloudMusic -> cloudMusicEnabled

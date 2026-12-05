@@ -472,6 +472,9 @@
     <string name="app_tab_search">搜尋</string>
     <string name="library_page_songs">歌曲</string>
     <string name="library_page_playlists">歌單</string>
+    <string name="library_page_artists">藝人</string>
+    <string name="library_followed_artists">關注歌手</string>
+    <string name="library_empty_followed_artists">暫無關注歌手</string>
     <string name="library_page_podcasts">播客</string>
     <string name="library_page_downloads">下載</string>
     <string name="library_page_cloud">雲端</string>

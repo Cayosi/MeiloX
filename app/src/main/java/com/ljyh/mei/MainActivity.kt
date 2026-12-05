@@ -1155,7 +1155,7 @@ class MainActivity : ComponentActivity() {
                     val selectedNavigationItem = if (navController.selectedTab == Screen.Search.route) Index.Search
                         else navigationItems.firstOrNull { it.route == navController.selectedTab } ?: Index.Home
                     val sidebarLibraryPages = remember(podcastsEnabled) {
-                        LibraryPage.entries.filter { it != LibraryPage.Podcasts || podcastsEnabled }
+                        LibraryPage.entries.filter { it != LibraryPage.Artists && (it != LibraryPage.Podcasts || podcastsEnabled) }
                     }
                     val selectedLibraryPage = sidebarLibraryPages.firstOrNull {
                         currentRoute == "${Screen.LibraryCategory.route}/${it.name}"
