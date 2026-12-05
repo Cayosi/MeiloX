@@ -151,7 +151,7 @@ internal fun SourceTrackActions(
         val liked = state?.second ?: (cachedLikes[metadata.mediaId] == true)
         GlasmioCascadingMenuItem(
             title = stringResource(if (liked) R.string.track_action_unfavorite else R.string.track_action_favorite),
-            systemName = if (liked) "star.fill" else "star",
+            systemName = if (liked) "star.slash.fill" else "star.fill",
             enabled = !busy && state != null,
             onClick = {
                 if (state != null) viewModel.setLiked(metadata.trackRef, !liked, owner, state.first)
