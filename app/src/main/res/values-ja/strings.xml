@@ -137,6 +137,7 @@
   <string name="search_details_title">検索の詳細</string>
   <string name="search_bar_search">検索</string>
   <string name="navigation_back">戻る</string>
+  <string name="navigation_history_page">ページ %1$d</string>
   <string name="clear_search_query">検索を削除</string>
   <string name="search_submit">NetEase Cloud Music で検索</string>
   <string name="settings">設定</string>

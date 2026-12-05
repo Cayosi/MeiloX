@@ -81,6 +81,7 @@ internal fun AccountPhoneBindingScreen(
     MeiloXPinnedPage(
         title = title,
         onNavigateBack = onNavigateBack,
+        backHistoryEnabled = false,
         bottomPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding(),
     ) { padding ->
         val colors = LocalGlassColors.current

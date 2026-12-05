@@ -16,6 +16,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -34,6 +35,7 @@ import com.ljyh.mei.ui.component.utils.rememberDeviceInfo
 import com.ljyh.mei.R
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
+import io.github.neoruaa.glasmio.glass.render.backdrops.LayerBackdrop
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.icons.SfSymbol
 import io.github.neoruaa.glasmio.scaffold.*
@@ -45,6 +47,8 @@ import com.ljyh.mei.ui.screen.playlist.component.LocalPlaylistLocateOwner
 /** A mounted entry publishes chrome; the navigation host owns only its button surfaces. */
 internal class MeiloXPageHeader {
     var spec by mutableStateOf(GlasmioHeaderSpec(""))
+    var historyTitle by mutableStateOf("")
+    var backHistoryEnabled by mutableStateOf(false)
     var viewport by mutableStateOf<BottomNavigationViewport?>(null)
     var mounted = 0
 }
@@ -53,16 +57,59 @@ internal class MeiloXPageHeaders {
     private val entries = mutableMapOf<Any, MeiloXPageHeader>()
     private var retained = emptySet<Any>()
     fun entry(key: Any): MeiloXPageHeader = entries.getOrPut(key) { MeiloXPageHeader() }
+    fun historyTitle(key: String): String? = entries[key]?.historyTitle?.takeIf(String::isNotBlank)
     fun retain(keys: Set<Any>) {
         retained = keys
         prune()
     }
     fun unmount(header: MeiloXPageHeader) { header.mounted--; prune() }
     private fun prune() { entries.entries.removeAll { (key, value) -> key !in retained && value.mounted == 0 } }
+
+    companion object {
+        val Saver = mapSaver(
+            save = { headers: MeiloXPageHeaders ->
+                headers.entries.mapNotNull { (key, header) ->
+                    if (key is String && header.historyTitle.isNotBlank()) key to header.historyTitle else null
+                }.toMap()
+            },
+            restore = { titles ->
+                MeiloXPageHeaders().apply {
+                    titles.forEach { (key, title) -> entry(key).historyTitle = title as String }
+                }
+            },
+        )
+    }
 }
 
 internal val LocalMeiloXSearchTopPadding = compositionLocalOf { 0.dp }
 private val LocalMeiloXPageHeader = staticCompositionLocalOf<MeiloXPageHeader?> { null }
+
+@Composable
+internal fun MeiloXBackIcon(contentDescription: String?) {
+    SfIcon(SfSymbol.ChevronBack, contentDescription, modifier = Modifier.offset(x = (-2).dp), mirrored = true)
+}
+
+@Composable
+internal fun MeiloXNavigationScaffold(
+    navigator: MeiNavigator,
+    headers: MeiloXPageHeaders,
+    motion: GlasmioHeaderMotion,
+    contentBackdrop: LayerBackdrop,
+    topBar: (@Composable (Dp) -> Unit)? = null,
+    topBarPreferredWidth: Dp? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    MeiloXNavigationBackMenu(navigator, headers, contentBackdrop) { pageHeader ->
+        GlasmioNavigationScaffold(
+            motion = motion,
+            header = { pageHeader(it) },
+            topBar = topBar,
+            topBarPreferredWidth = topBarPreferredWidth,
+            contentBackdrop = contentBackdrop,
+            content = content,
+        )
+    }
+}
 
 @Composable
 private fun pageBottomPadding(): Dp {
@@ -212,9 +259,11 @@ fun MeiloXPinnedPage(
     backgroundBrush: Brush? = null,
     background: (@Composable BoxScope.() -> Unit)? = null,
     scrollBarState: ScrollableState? = null,
+    backHistoryEnabled: Boolean = true,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val header = LocalMeiloXPageHeader.current
+    val route = LocalMeiRoute.current
     val colors = LocalGlassColors.current
     val currentCollapse = rememberUpdatedState(collapseProgress)
     val currentEdge = rememberUpdatedState(topBarBlurProgress)
@@ -234,7 +283,7 @@ fun MeiloXPinnedPage(
             key = "back",
             contentDescription = navigateBackContentDescription,
             onClick = navigateBack,
-        ) { SfIcon(SfSymbol.ChevronBack, null, mirrored = true) })))
+        ) { MeiloXBackIcon(null) })))
     }.orEmpty()
     val isLandscape = rememberDeviceInfo().isLandscape
     val hidesHeading = header != null && isLandscape && !LocalGlasmioSidebarExpanded.current
@@ -277,6 +326,8 @@ fun MeiloXPinnedPage(
     SideEffect {
         if (header != null) {
             header.spec = spec
+            header.historyTitle = title
+            header.backHistoryEnabled = backHistoryEnabled && onNavigateBack != null && route?.isTabRoot == false
         }
     }
     val pageContent: @Composable BoxScope.(PaddingValues) -> Unit = { padding ->
@@ -467,6 +518,7 @@ fun MeiloXPinnedListPage(
     bottomPaddingValues: PaddingValues? = null,
     isRefreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    backHistoryEnabled: Boolean = true,
     content: LazyListScope.() -> Unit,
 ) {
     registerMeiloXNavigationViewport(listState)
@@ -484,6 +536,7 @@ fun MeiloXPinnedListPage(
         actionSearch = actionSearch,
         collapseProgressProvider = collapseProgressProvider ?: collapseProvider, topBarBlurProgressProvider = edgeProvider,
         backgroundColor = backgroundColor, backgroundBrush = backgroundBrush,
+        backHistoryEnabled = backHistoryEnabled,
     ) { padding ->
         val listPadding = remember(padding, horizontalContentPadding, bottomPaddingValues, topContentPaddingAdjustment) {
             object : PaddingValues by padding {

@@ -137,6 +137,7 @@
     <string name="search_details_title">搜尋詳情</string>
     <string name="search_bar_search">搜尋</string>
     <string name="navigation_back">返回</string>
+    <string name="navigation_history_page">第 %1$d 頁</string>
     <string name="clear_search_query">清除搜尋</string>
     <string name="search_submit">搜尋網易雲音樂</string>
     <string name="settings">設定</string>

@@ -144,7 +144,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import io.github.neoruaa.glasmio.scaffold.navigation.GlasmioNavDisplay
 import io.github.neoruaa.glasmio.scaffold.navigation.IosNavigationTransitionEffects
 import io.github.neoruaa.glasmio.scaffold.navigation.GlasmioNavHeaderMotion
-import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationScaffold
 import io.github.neoruaa.glasmio.scaffold.GlasmioAdaptiveNavigationScaffold
 import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationLayout
 import io.github.neoruaa.glasmio.scaffold.glasmioAdaptiveContent
@@ -155,6 +154,7 @@ import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationPhase
 import com.ljyh.mei.ui.navigation.MeiloXPageHeaders
 import com.ljyh.mei.ui.navigation.MeiloXVerticalScrollBar
 import com.ljyh.mei.ui.navigation.MeiloXPageEntry
+import com.ljyh.mei.ui.navigation.MeiloXNavigationScaffold
 import com.ljyh.mei.ui.navigation.rememberMeiloXNavigationScrollState
 import com.ljyh.mei.ui.navigation.allowsBottomNavigation
 import com.ljyh.mei.ui.navigation.navigationRoute
@@ -411,7 +411,7 @@ class MainActivity : ComponentActivity() {
             val backStack = rememberNavBackStack(MeiRoute(Screen.Home.route))
             val selectedTab = rememberSaveable { mutableStateOf(Screen.Home.route) }
             val searchReturnTab = rememberSaveable { mutableStateOf(Screen.Home.route) }
-            val pageHeaders = remember { MeiloXPageHeaders() }
+            val pageHeaders = rememberSaveable(saver = MeiloXPageHeaders.Saver) { MeiloXPageHeaders() }
             val entryViewModelOwners = remember { mutableMapOf<String, MeiNavEntryViewModelStoreOwner>() }
             DisposableEffect(entryViewModelOwners) {
                 onDispose {
@@ -1531,10 +1531,11 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
                                     } else emptyList()
-                                    GlasmioNavigationScaffold(
+                                    MeiloXNavigationScaffold(
+                                        navigator = navController,
+                                        headers = pageHeaders,
                                         motion = headerMotion,
                                         contentBackdrop = pageContentBackdrop,
-                                        header = { pageHeaders.entry(it).spec },
                                         topBar = if (isLandscape) ({ availableWidth ->
                                             AnimatedVisibility(
                                                 visible = navigationPreferences != null &&

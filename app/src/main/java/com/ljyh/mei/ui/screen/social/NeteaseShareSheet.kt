@@ -42,6 +42,7 @@ import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.R
+import com.ljyh.mei.ui.navigation.MeiloXBackIcon
 import com.ljyh.mei.ui.navigation.MeiloXVerticalScrollBar
 import com.ljyh.mei.data.model.MediaMetadata
 import com.ljyh.mei.source.shared.SourceMessageContact as MessageContact
@@ -183,7 +184,7 @@ fun NeteaseShareSheet(
                 title = sheetTitle,
                 navigation = if (mode != NeteaseShareMode.Menu) ({
                     GlasmioSheetToolbarButton(onClick = { mode = NeteaseShareMode.Menu }) {
-                        SfIcon(SfSymbol.ChevronBack, stringResource(R.string.navigation_back), mirrored = true)
+                        MeiloXBackIcon(stringResource(R.string.navigation_back))
                     }
                 }) else null,
                 actions = {

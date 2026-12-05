@@ -137,6 +137,7 @@
     <string name="search_details_title">Search Details</string>
     <string name="search_bar_search">Search</string>
     <string name="navigation_back">Back</string>
+    <string name="navigation_history_page">Page %1$d</string>
     <string name="clear_search_query">Clear search</string>
     <string name="search_submit">Search NetEase Cloud Music</string>
     <string name="settings">Settings</string>

@@ -803,6 +803,7 @@ fun SourceLibraryScreen(
     if (requiresSignIn) {
         MeiloXPinnedListPage(title = title, bottomPadding = bottom,
             onNavigateBack = if (showArtists) ({ showArtists = false }) else if (isNavigationTab) null else ({ nav.navigateUp() }),
+            backHistoryEnabled = !showArtists,
             actions = { listOfNotNull(
                 sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId,
                     choices.map { it.id to it.displayName }, viewModel::selectProvider),
@@ -970,6 +971,7 @@ fun SourceLibraryScreen(
         scrollBarState = listState,
         topBarBlurProgressProvider = scrollEdgeProvider,
         onNavigateBack = if (showArtists) ({ showArtists = false }) else if (isNavigationTab) null else ({ nav.navigateUp() }),
+        backHistoryEnabled = !showArtists,
         actions = { listOfNotNull(
             sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, viewModel::selectProvider),
             if (LibraryCollection.FOLLOWED_ARTISTS in available && !showArtists) sourceOptionsHeaderAction("source-library-more", "line.3.horizontal.decrease", "媒体库分类", "", listOf("artists" to "关注歌手"), { showArtists = true }) else null,

@@ -227,6 +227,7 @@ fun PcQrLoginScreen(viewModel: PcQrLoginViewModel = hiltViewModel()) {
     MeiloXPinnedListPage(
         title = stringResource(R.string.pc_qr_login),
         onNavigateBack = viewModel::requestExit,
+        backHistoryEnabled = false,
         bottomPadding = insets.calculateBottomPadding(),
     ) {
         item {

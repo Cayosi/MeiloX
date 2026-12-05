@@ -42,6 +42,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -161,6 +162,28 @@ class MainNavigationInstrumentedTest {
         assertProgressAt(20, 0f)
         compose.runOnIdle { showsLargeTitle.value = false }
         compose.runOnIdle { assertEquals(1f, titleProgress.value, .001f) }
+    }
+
+    @Test
+    fun backHistoryKeepsTapBehaviorAndPopsDirectlyToAnAncestor() = withNavigationPreferences {
+        assumeTrue(SupportsNavigationBackHistory)
+        openTab(Index.Settings)
+        clickListItem(Screen.Setting.route, R.string.general_settings)
+        clickListItem(Screen.GeneralSettings.route, R.string.mcp_title)
+        val back = compose.onNodeWithContentDescription(text(R.string.navigation_back))
+        back.performClick()
+        compose.onNode(page(Screen.GeneralSettings.route), useUnmergedTree = true).assertIsDisplayed()
+
+        clickListItem(Screen.GeneralSettings.route, R.string.mcp_title)
+        back.performTouchInput { longClick() }
+        val parent = hasText(text(R.string.general_settings)) and hasClickAction()
+        val root = hasText(text(R.string.settings)) and hasClickAction()
+        compose.waitUntil(5_000) { exists(parent) && exists(root) }
+        compose.onNode(root).performClick()
+
+        assertDestinationChrome(Index.Settings, topLevel = true)
+        compose.onNode(page(Screen.GeneralSettings.route), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNode(page(Screen.LocalMcpSettings.route), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

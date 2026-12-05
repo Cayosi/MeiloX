@@ -158,6 +158,7 @@ private fun SourceWebPage(page: SourceWebRequest, modifier: Modifier) {
         title = title,
         modifier = modifier.fillMaxSize(),
         onNavigateBack = goBack,
+        backHistoryEnabled = false,
         bottomPadding = bottomPadding,
         topBarBlurProgress = scrollEdge,
         actions = {

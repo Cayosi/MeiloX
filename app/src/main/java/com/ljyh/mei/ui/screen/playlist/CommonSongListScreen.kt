@@ -269,6 +269,7 @@ fun SongListDetailScreen(
                 heroTitleBelowCover = !horizontalHeader,
                 hero = hero,
                 onNavigateBack = if (selectionMode) onSelectionDone else onBack,
+                backHistoryEnabled = !selectionMode,
                 actionSearch = actionSearch,
                 actions = {
                     val searchAction =
@@ -429,6 +430,7 @@ internal fun SongListDetailPage(
     hero: (@Composable (Modifier) -> Unit)?,
     onNavigateBack: () -> Unit,
     heroTitleBelowCover: Boolean = true,
+    backHistoryEnabled: Boolean = true,
     actionSearch: GlasmioHeaderSearchState? = null,
     actions: @Composable () -> List<GlasmioHeaderAction>,
     content: LazyListScope.() -> Unit,
@@ -456,6 +458,7 @@ internal fun SongListDetailPage(
             collapseProgressProvider = titleProgressProvider,
             verticalArrangement = Arrangement.spacedBy(0.dp),
             onNavigateBack = onNavigateBack,
+            backHistoryEnabled = backHistoryEnabled,
             actionSearch = actionSearch,
             actions = actions,
         ) {
@@ -483,6 +486,7 @@ internal fun SongListDetailPage(
         backgroundBrush = backgroundBrush,
         bottomPadding = bottomPadding,
         onNavigateBack = onNavigateBack,
+        backHistoryEnabled = backHistoryEnabled,
         actionSearch = actionSearch,
         actions = actions,
         topBarBlurProgress = topBarBlurProgress,
