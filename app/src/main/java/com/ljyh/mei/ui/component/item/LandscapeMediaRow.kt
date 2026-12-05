@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -171,8 +172,8 @@ internal fun LandscapeMediaRow(
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (onMore != null) {
                         MediaRowMenuButton(Modifier.offset(x = (-8).dp), 18.dp, menuAnchorState, onMore)
-                    } else if (navigationArrow) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        SfIcon("chevron.forward", null, size = 12.dp, tint = colors.separator)
+                    } else if (navigationArrow) {
+                        MediaRowDisclosureChevron(endPadding = 0.dp)
                     }
                 }
             }
@@ -282,8 +283,9 @@ internal fun PortraitMediaRow(
                     }
                     if (onMore != null) {
                         MediaRowMenuButton(Modifier.offset(x = 8.dp), 16.dp, menuAnchorState, onMore)
-                    } else if (navigationArrow) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        SfIcon("chevron.forward", null, size = 12.dp, tint = colors.separator)
+                    } else if (navigationArrow) {
+                        // The library page and row already supply 20dp of Settings' 32dp inset.
+                        MediaRowDisclosureChevron(endPadding = 12.dp)
                     }
                 }
             }
@@ -291,6 +293,26 @@ internal fun PortraitMediaRow(
         }
         footer?.let { progress ->
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth()) { progress() }
+        }
+    }
+}
+
+@Composable
+private fun MediaRowDisclosureChevron(endPadding: Dp) {
+    Box(Modifier.size(44.dp).padding(end = endPadding), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.size(width = 8.dp, height = 22.dp), contentAlignment = Alignment.Center) {
+            SfIcon(
+                "chevron.forward",
+                null,
+                modifier = Modifier.requiredSize(22.dp),
+                size = 22.dp,
+                fontSize = 17.sp,
+                weight = FontWeight(590),
+                mirrored = true,
+                tint = LocalGlassColors.current.tertiaryContent,
+                fontFeatureSettings = "'ss15' 1",
+                fitGlyphToBounds = false,
+            )
         }
     }
 }
