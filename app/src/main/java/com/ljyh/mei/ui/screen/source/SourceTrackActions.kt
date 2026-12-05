@@ -8,7 +8,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.ljyh.mei.R
 import com.ljyh.mei.constants.MusicQuality
 import com.ljyh.mei.data.model.MediaMetadata
-import com.ljyh.mei.data.model.mediaId
 import com.ljyh.mei.data.model.toMediaMetadata
 import com.ljyh.mei.source.api.*
 import com.ljyh.mei.ui.component.item.TrackMenuAnchorState
@@ -129,9 +128,8 @@ internal fun SourceTrackActions(
         !metadata.isLocal && !metadata.isPodcast && SourceCapability.LIKE in it.capabilities &&
             it is LikeCapability && it.canReadLikes && it.canWriteLikes
     }
-    val likeGeneration by playerViewModel.songLikeGeneration.collectAsState()
-    val cachedLikes by playerViewModel.songLikes.collectAsState()
-    val likeState by produceState<Pair<String?, Boolean>?>(null, metadata.trackRef, likeProvider, likeGeneration) {
+    val favorites by viewModel.trackFavorites.state.collectAsState()
+    val likeState by produceState<Pair<String?, Boolean>?>(null, metadata.trackRef, likeProvider, favorites.generation) {
         value = null
         if (likeProvider == null) return@produceState
         val revisions = (likeProvider as? AccountRevisionCapability)?.accountRevision ?: flowOf(null)
@@ -148,7 +146,8 @@ internal fun SourceTrackActions(
     }
     val favorite = likeProvider?.let { owner ->
         val state = likeState
-        val liked = state?.second ?: (cachedLikes[metadata.mediaId] == true)
+        val ref = metadata.trackRef
+        val liked = favorites.previews[ref]?.liked ?: state?.second ?: (favorites[ref] == true)
         GlasmioCascadingMenuItem(
             title = stringResource(if (liked) R.string.track_action_unfavorite else R.string.track_action_favorite),
             systemName = if (liked) "star.slash.fill" else "star.fill",

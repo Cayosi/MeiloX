@@ -137,6 +137,7 @@ class SourceContentViewModel internal constructor(
     private var consumedRefreshVersion = 0L
     private val mutableState = MutableStateFlow(SourceContentState(loading = true))
     val state = mutableState.asStateFlow()
+    internal val trackFavorites get() = router.trackFavorites
     private val mutableBusy = MutableStateFlow(false)
     val busy = mutableBusy.asStateFlow()
     private val mutableMessage = MutableStateFlow<SourceErrorCode?>(null)
@@ -205,6 +206,8 @@ class SourceContentViewModel internal constructor(
                         val cached = if (home && !refreshing && owner != null && provider != null)
                             homeCache?.read(owner, provider, cacheGuard) else null
                         if (cached != null) {
+                            if (homeCache?.isOffline() != true) loadFeedFavorites(cached.sections)
+                            cacheGuard()
                             mutableState.value = state.value.copy(sections = cached.sections, categories = cached.categories, loading = false,
                                 hasMore = false, nextCursor = null, error = null, cachedSnapshot = false, hasSnapshotContent = true)
                             return@account
@@ -534,6 +537,12 @@ class SourceContentViewModel internal constructor(
                 }
                 result
             } else validateSourceContentPage(result, page, incomingRefs, received, append, seenPages, seenCursors)
+            when (requested) {
+                is SourceContentRequest.Feed -> if (requested.kind != FeedKind.DISCOVER) loadFeedFavorites(progressed.sections)
+                is SourceContentRequest.Detail -> trackFavorites.load(progressed.items.mapNotNull { it.ref as? TrackRef })
+                else -> Unit
+            }
+            if (!ownsActivePage()) return
             if (incomingRefs.isNotEmpty()) seenPages += incomingRefs
             result.nextCursor?.let(seenCursors::add)
             val latest = state.value
@@ -589,6 +598,12 @@ class SourceContentViewModel internal constructor(
                 account = state.value.account.takeUnless { authFailure },
                 hasMore = state.value.hasMore && code != SourceErrorCode.INVALID_RESPONSE)
         }
+    }
+
+    private suspend fun loadFeedFavorites(sections: List<SourceFeedSection>) {
+        val tracks = sections.asSequence().filter { it.layout == SourceFeedLayout.TRACKS }
+            .flatMap { it.items.asSequence() }.mapNotNull { it.ref as? TrackRef }.toSet()
+        if (tracks.isNotEmpty()) trackFavorites.load(tracks)
     }
 
     private fun loadArtistLogo(
@@ -1199,7 +1214,7 @@ class SourceContentViewModel internal constructor(
 
     fun setLiked(track: TrackRef, liked: Boolean, expectedProvider: MusicProvider? = null, expectedAccountRevision: String? = null) =
         mutate(track.providerId, expectedProvider = expectedProvider, expectedAccountRevision = expectedAccountRevision, refreshPage = false) { owner, revision ->
-            router.setLiked(track, liked, revision, owner)
+            router.setLiked(track, liked, revision, owner, optimistic = true)
         }
     fun setSaved(ref: ContentRef, saved: Boolean) = mutate(ref.providerId, refreshPage = false) { owner, revision -> router.setSaved(ref, saved, revision, owner) }
     suspend fun liked(
@@ -1242,7 +1257,7 @@ class SourceContentViewModel internal constructor(
                 item is SourceItem.PlaylistItem && item.ref == ref && PlaylistEditAction.ADD_TRACKS in item.playlist.editableActions
             }) return
         mutate(ref.providerId, { _: Unit -> onAdded() }, provider, current.accountRevision) { owner, revision ->
-            if (likedPlaylist) router.setLiked(track, true, revision, owner)
+            if (likedPlaylist) router.setLiked(track, true, revision, owner, optimistic = true)
             else router.addTracks(ref, listOf(track), revision, owner)
         }
     }

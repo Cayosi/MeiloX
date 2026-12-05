@@ -129,8 +129,6 @@ internal fun LandscapeMediaRow(
             ) else Modifier)) {
                 if (favorite) FavoriteTrackStar(
                     Modifier.align(Alignment.CenterStart).offset(x = (-18).dp),
-                    tint = colors.secondaryContent,
-                    luminosityBlend = false,
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -227,8 +225,6 @@ internal fun PortraitMediaRow(
             ) else Modifier)) {
                 if (favorite) FavoriteTrackStar(
                     Modifier.align(Alignment.CenterStart).offset(x = (-16).dp),
-                    tint = colors.secondaryContent,
-                    luminosityBlend = false,
                 )
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp),

@@ -1245,6 +1245,64 @@ class SourceResolutionTest {
         override suspend fun reorderTracks(ref: PlaylistRef, tracks: List<TrackRef>) { writes += "reorder" }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun favoritePreviewSurvivesLeavingThePageAndRollsBackOnRejectedWrite() = runTest {
+        var reads = 0
+        var reject = false
+        var entered = CompletableDeferred<Unit>()
+        var release = CompletableDeferred<Unit>()
+        val source = object : ContentProvider() {
+            override suspend fun liked(ref: TrackRef): Boolean {
+                reads++
+                return true
+            }
+
+            override suspend fun setLiked(ref: TrackRef, liked: Boolean) {
+                entered.complete(Unit)
+                release.await()
+                if (reject) throw SourceException(SourceErrorCode.UNAVAILABLE)
+            }
+        }
+        val registry = ProviderRegistry(listOf(source))
+        val router = SourceRouter(registry, SourceMutationCoordinator(registry, backgroundScope))
+        val track = source.track.ref
+        val otherTrack = TrackRef(source.id, "unaffected")
+        val favorites = router.trackFavorites
+        val refs = listOf(track, otherTrack)
+        favorites.load(refs)
+        favorites.load(refs)
+        assertEquals(2, reads)
+
+        val leavingPage = launch { router.setLiked(track, false, optimistic = true) }
+        entered.await()
+        assertEquals(false, favorites.state.value[track])
+        assertEquals(true, favorites.state.value[otherTrack])
+        leavingPage.cancelAndJoin()
+        assertEquals(false, favorites.state.value[track])
+        release.complete(Unit)
+        runCurrent()
+        assertEquals(false, favorites.state.value.confirmed[track])
+        assertTrue(favorites.state.value.previews.isEmpty())
+        favorites.load(refs)
+        assertEquals(2, reads)
+
+        reject = true
+        entered = CompletableDeferred()
+        release = CompletableDeferred()
+        val rejected = async { runCatching { router.setLiked(track, true, optimistic = true) } }
+        entered.await()
+        assertEquals(true, favorites.state.value[track])
+        release.complete(Unit)
+        assertEquals(SourceErrorCode.UNAVAILABLE, (rejected.await().exceptionOrNull() as SourceException).code)
+        assertEquals(false, favorites.state.value[track])
+        assertEquals(true, favorites.state.value[otherTrack])
+
+        source.accountRevision.value = "other-account"
+        runCurrent()
+        assertNull(favorites.state.value[track])
+        assertNull(favorites.state.value[otherTrack])
+    }
+
     @Test fun favoriteTogglesReadUnknownStateAndQueueOppositeConfirmedTargets() = runTest {
         var confirmed = false
         var reads = 0

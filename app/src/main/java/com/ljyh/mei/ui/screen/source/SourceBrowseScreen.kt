@@ -490,8 +490,7 @@ internal fun SourceFeedSectionContent(
                 Box {
                     if (TrackRefCodec.mediaId(track.ref) in favoriteIds) FavoriteTrackStar(
                         Modifier.align(Alignment.CenterStart).offset(x = (-14).dp).testTag("HomeSongFavorite:${track.ref.trackId}"),
-                        tint = LocalGlassColors.current.secondaryContent,
-                        luminosityBlend = false)
+                    )
                     HomeSongListRow(
                         coverUrl = track.artworkUrl,
                         title = track.title,
@@ -877,6 +876,7 @@ fun SourceLibraryScreen(
     val filteredTracks = remember(filtered) {
         filtered.mapNotNull { (it as? SourceItem.TrackItem)?.track }
     }
+    val trackFavorites = if (page == LibraryPage.Songs) viewModel.trackFavorites.state.collectAsStateWithLifecycle().value else null
     val currentFilteredTracks = rememberUpdatedState(filteredTracks)
     val playingMetadata = player?.mediaMetadata?.collectAsStateWithLifecycle()
     val playingTrack = remember(playingMetadata) {
@@ -1093,7 +1093,7 @@ fun SourceLibraryScreen(
                                         image = item.artworkUrl, title = item.title, artist = artistText,
                                         detail = detailText, album = item.track.album.title,
                                         isCurrentTrack = isCurrentTrack, fullWidthTrackPress = true,
-                                        favorite = true, showDivider = item.ref != lastFilteredRef,
+                                        favorite = trackFavorites?.get(trackRef) != false, showDivider = item.ref != lastFilteredRef,
                                         copyNamesOnLongPress = true,
                                         onClick = onTrackClick,
                                         onMore = onTrackMore, menuAnchorState = trackMenuAnchor, trackRef = item.ref,

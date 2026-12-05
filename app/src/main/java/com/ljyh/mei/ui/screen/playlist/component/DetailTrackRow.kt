@@ -132,7 +132,6 @@ internal fun DetailTrackRow(
         if (isFavorite) {
             FavoriteTrackStar(
                 modifier = Modifier.align(Alignment.CenterStart).offset(x = favoriteOffset),
-                tint = colors.secondaryContent,
             )
         }
         Row(
