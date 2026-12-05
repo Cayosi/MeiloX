@@ -57,6 +57,7 @@ class PlayerViewModel @Inject constructor(
         action.availableFor(metadata, metadata?.trackRef?.providerId?.let { sourceRouter.registry.provider(it) })
     private val mutableSongLikes = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     val songLikes = mutableSongLikes.asStateFlow()
+    private val freshSongLikeIds = mutableSetOf<String>()
     private val mutableSongLikeGeneration = MutableStateFlow(0L)
     val songLikeGeneration = mutableSongLikeGeneration.asStateFlow()
 
@@ -64,11 +65,11 @@ class PlayerViewModel @Inject constructor(
         val generation = songLikeGeneration.value
         return try {
             refs.groupBy { it.providerId }.forEach { (_, group) ->
-                val readable = group.filter { sourceLikeProvider(it) != null && TrackRefCodec.mediaId(it) !in mutableSongLikes.value }
+                val readable = group.filter { sourceLikeProvider(it) != null && TrackRefCodec.mediaId(it) !in freshSongLikeIds }
                 readable.chunked(100).forEach { batch ->
                     val states = sourceRouter.liked(batch)
-                    if (songLikeGeneration.value != generation) throw CancellationException("Favorite owner changed")
-                    mutableSongLikes.update { existing -> existing + states.mapKeys { TrackRefCodec.mediaId(it.key) } }
+                    if (songLikeGeneration.value != generation) throw CancellationException("Favorite cache invalidated")
+                    cacheSongLikes(states.mapKeys { TrackRefCodec.mediaId(it.key) })
                 }
             }
             Resource.Success(Unit)
@@ -97,11 +98,18 @@ class PlayerViewModel @Inject constructor(
                 selectedLikeRef?.let(::getSourceLike)
             }
         }
+        var seenLikeRevision = sourceRouter.trackLikeRevision.value.sequence
         viewModelScope.launch {
-            sourceRouter.trackLikeRevision.drop(1).collect {
-                if (sourceLikeWriteJob?.isActive != true) {
-                    invalidateFavoriteCache()
-                    selectedLikeRef?.let(::getSourceLike)
+            sourceRouter.trackLikeRevision.collect { revision ->
+                if (revision.sequence == seenLikeRevision) return@collect
+                // A conflated revision can cover writes to more than one track.
+                val changedTrack = revision.track.takeIf { revision.sequence == seenLikeRevision + 1 }
+                seenLikeRevision = revision.sequence
+                if (changedTrack == null) freshSongLikeIds.clear()
+                else freshSongLikeIds.remove(TrackRefCodec.mediaId(changedTrack))
+                mutableSongLikeGeneration.update { it + 1 }
+                selectedLikeRef?.takeIf { changedTrack == null || it == changedTrack }?.let {
+                    if (sourceLikeWriteJob?.isActive != true) getSourceLike(it)
                 }
             }
         }
@@ -127,8 +135,14 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun invalidateFavoriteCache() {
+        freshSongLikeIds.clear()
         mutableSongLikes.value = emptyMap()
         mutableSongLikeGeneration.update { it + 1 }
+    }
+
+    private fun cacheSongLikes(states: Map<String, Boolean>) {
+        freshSongLikeIds.addAll(states.keys)
+        mutableSongLikes.update { it + states }
     }
 
     private var playlistChoicesJob: Job? = null
@@ -204,7 +218,7 @@ class PlayerViewModel @Inject constructor(
                 if ((provider as? AccountRevisionCapability)?.accountRevision?.first() != revision) return@launch
                 if (currentSourceLike(ref, generation, provider)) {
                     selectedLikeAccountRevision = revision
-                    mutableSongLikes.update { it + (TrackRefCodec.mediaId(ref) to liked) }
+                    cacheSongLikes(mapOf(TrackRefCodec.mediaId(ref) to liked))
                     _like.value = Resource.Success(liked)
                 }
             } catch (cancelled: CancellationException) { throw cancelled

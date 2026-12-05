@@ -1602,7 +1602,8 @@ class SourceResolutionTest {
         val tracks = listOf(provider.track.ref)
         router.setLiked(provider.track.ref, true)
         val trackLikeRevision = router.trackLikeRevision.value
-        assertEquals(1L, trackLikeRevision)
+        assertEquals(1L, trackLikeRevision.sequence)
+        assertEquals(provider.track.ref, trackLikeRevision.track)
         router.setSaved(AlbumRef(provider.id, "featured"), true)
         assertEquals(trackLikeRevision, router.trackLikeRevision.value)
         router.createPlaylist(provider.id, "New")
@@ -1612,7 +1613,9 @@ class SourceResolutionTest {
         router.reorderTracks(ref, tracks)
         router.deletePlaylist(ref)
         assertEquals(8L, router.contentRevision.value)
-        assertEquals(5L, router.trackLikeRevision.value)
+        val afterPlaylistEdits = router.trackLikeRevision.value
+        assertEquals(5L, afterPlaylistEdits.sequence)
+        assertNull(afterPlaylistEdits.track)
         provider.canWriteLikes = false
         try { router.setLiked(provider.track.ref, false); fail() } catch (error: SourceException) { assertEquals(SourceErrorCode.UNSUPPORTED, error.code) }
         provider.canWriteLikes = true
@@ -1621,7 +1624,7 @@ class SourceResolutionTest {
         try { router.addTracks(ref, listOf(TrackRef("foreign", "42"))); fail() } catch (error: SourceException) { assertEquals(SourceErrorCode.UNSUPPORTED, error.code) }
         assertEquals(8, provider.writes.size)
         assertEquals(8L, router.contentRevision.value)
-        assertEquals(5L, router.trackLikeRevision.value)
+        assertEquals(afterPlaylistEdits, router.trackLikeRevision.value)
     }
 
     @Test fun queuedTrackOrderRejectsAContentChangeBeforeItsSerializedWrite() = runTest {
