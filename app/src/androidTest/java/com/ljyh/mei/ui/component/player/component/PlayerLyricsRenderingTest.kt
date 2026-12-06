@@ -68,9 +68,11 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
@@ -79,7 +81,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.TextLayoutResult
@@ -1954,11 +1958,31 @@ class PlayerLyricsRenderingTest {
         val selected = AtomicReference<LyricCandidate>()
         val words = lyricCandidate(LyricSource.NetEaseCloudMusic, "Same song").copy(
             key = "netease-word", variant = LyricVariant.NeteaseYrc, preview = "Word timeline preview",
-            isSelected = true,
+            isWordTimed = true, isSelected = true,
         )
         val lines = words.copy(
             key = "netease-line", variant = LyricVariant.NeteaseLrc, preview = "Line timeline preview",
-            isSelected = false,
+            isWordTimed = false, isSelected = false,
+        )
+        val appleWords = lyricCandidate(LyricSource.AM, "Same song").copy(
+            key = "apple-word", variant = LyricVariant.AppleMusic, preview = "Word-timed Apple preview",
+            isWordTimed = true,
+        )
+        val appleLines = appleWords.copy(
+            key = "apple-line", preview = "Line-timed Apple preview", isWordTimed = false,
+        )
+        val qqCatalog = lyricCandidate(LyricSource.QQMusic, "QQ result").copy(key = "qq-catalog-result")
+        val qqWords = qqCatalog.copy(
+            key = "qq-word-result", variant = LyricVariant.QqQrc,
+            preview = "Verified QQ word timeline", isWordTimed = true,
+        )
+        val qqRow = mutableStateOf(qqCatalog)
+        val selectedKey = mutableStateOf(words.key)
+        val candidates = listOf(
+            words to R.string.lyric_selection_source_netease,
+            lines to R.string.lyric_selection_source_netease,
+            appleWords to R.string.lyric_selection_source_am,
+            appleLines to R.string.lyric_selection_source_am,
         )
         compose.setContent {
             MaterialTheme {
@@ -1971,7 +1995,9 @@ class PlayerLyricsRenderingTest {
                     LaunchedEffect(expandSheet.value) { if (expandSheet.value) sheetState.expand() }
                     LyricSelectionSheet(
                         mediaMetadata = lyricReference,
-                        candidates = listOf(words, lines),
+                        candidates = candidates.map { (candidate, _) ->
+                            candidate.copy(isSelected = candidate.key == selectedKey.value)
+                        } + qqRow.value,
                         offsetMs = 500,
                         isLoading = false,
                         errorMessage = null,
@@ -1983,13 +2009,90 @@ class PlayerLyricsRenderingTest {
             }
         }
         compose.runOnIdle { expandSheet.value = true }
-        for (candidate in listOf(words, lines)) {
-            val tag = "lyric-candidate-${candidate.key}"
-            compose.onNodeWithTag("lyric-selection-list").performScrollToNode(hasTestTag(tag))
+        fun rowTag(candidate: LyricCandidate) = "lyric-candidate-${candidate.key}"
+        fun scrollTo(candidate: LyricCandidate) =
+            compose.onNodeWithTag("lyric-selection-list").performScrollToNode(hasTestTag(rowTag(candidate)))
+        fun rowContent(candidate: LyricCandidate, matcher: SemanticsMatcher) = compose.onNode(
+            matcher and hasAnyAncestor(hasTestTag(rowTag(candidate))),
+            useUnmergedTree = true,
+        )
+        val wordBadge = hasText(text(R.string.lyric_version_word))
+        val selectedCheck = hasContentDescription(text(R.string.lyric_version_selected))
+
+        for ((candidate, source) in candidates) {
+            scrollTo(candidate)
             compose.onNodeWithText(candidate.preview).assertIsDisplayed()
+            rowContent(candidate, hasText(text(source))).assertIsDisplayed()
+            val badge = rowContent(candidate, wordBadge)
+            if (candidate.isWordTimed) badge.assertIsDisplayed() else badge.assertDoesNotExist()
+            val check = rowContent(candidate, selectedCheck)
+            if (candidate.isSelected) check.assertIsDisplayed() else check.assertDoesNotExist()
         }
-        compose.onNodeWithTag("lyric-candidate-${lines.key}").performClick()
+        scrollTo(qqCatalog)
+        rowContent(qqCatalog, wordBadge).assertDoesNotExist()
+        compose.runOnIdle { qqRow.value = qqWords }
+        scrollTo(qqWords)
+        rowContent(qqWords, wordBadge).assertIsDisplayed()
+        rowContent(qqWords, selectedCheck).assertDoesNotExist()
+        scrollTo(words)
+        rowContent(words, selectedCheck).assertIsDisplayed()
+        compose.runOnIdle { assertNull(selected.get()) }
+
+        compose.runOnIdle { selectedKey.value = lines.key }
+        scrollTo(lines)
+        rowContent(lines, selectedCheck).assertIsDisplayed()
+        rowContent(lines, wordBadge).assertDoesNotExist()
+        scrollTo(words)
+        rowContent(words, selectedCheck).assertDoesNotExist()
+        rowContent(words, wordBadge).assertIsDisplayed()
+        compose.runOnIdle { selectedKey.value = words.key }
+        scrollTo(lines)
+        compose.onNodeWithTag(rowTag(lines)).performClick()
         compose.runOnIdle { assertEquals(lines, selected.get()) }
+    }
+
+    @Test
+    fun lyricSelectionSearchesWithEditedTitleAndArtist() {
+        val search = AtomicReference<String>()
+        val reference = lyricReference.copy(artists = listOf(MediaMetadata.Artist(1, "Reference artist")))
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalGlassColors provides defaultGlassColors(false),
+                    LocalGlassBackdrop provides emptyBackdrop(),
+                    LocalBlurBackdrop provides emptyBackdrop(),
+                ) {
+                    LyricSelectionSheet(
+                        mediaMetadata = reference,
+                        candidates = emptyList(),
+                        offsetMs = 0,
+                        isLoading = false,
+                        errorMessage = null,
+                        onSelectCandidate = {},
+                        onAdjustOffset = {}, onResetOffset = {}, onResetSource = {}, onDismiss = {},
+                        onSearch = search::set,
+                        sheetState = rememberGlasmioSheetState(skipPartiallyExpanded = true),
+                    )
+                }
+            }
+        }
+
+        fun field(tag: String) = compose.onNode(
+            hasSetTextAction() and hasAnyAncestor(hasTestTag(tag)),
+            useUnmergedTree = true,
+        )
+        val title = field("lyric-search-title")
+        val artist = field("lyric-search-artist")
+        title.assertTextEquals(reference.title)
+        artist.assertTextEquals(reference.artists.first().name)
+        compose.mainClock.advanceTimeBy(500)
+        compose.runOnIdle { assertNull(search.get()) }
+        title.performTextReplacement("  Edited song  ")
+        artist.performTextReplacement("Edited artist")
+        compose.waitUntil(timeoutMillis = 5_000) { search.get() == "Edited song Edited artist" }
+        artist.performTextReplacement("Another artist")
+        artist.performImeAction()
+        compose.runOnIdle { assertEquals("Edited song Another artist", search.get()) }
     }
 
     @Test

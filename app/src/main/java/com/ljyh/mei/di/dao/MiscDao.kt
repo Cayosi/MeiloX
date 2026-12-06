@@ -16,6 +16,7 @@ import com.ljyh.mei.data.model.room.CachedLyric
 import com.ljyh.mei.data.model.room.HistoryItem
 import com.ljyh.mei.data.model.room.Like
 import com.ljyh.mei.data.model.room.PlaybackHistory
+import com.ljyh.mei.data.model.room.QQSong
 import com.ljyh.mei.data.model.room.Song
 import kotlinx.coroutines.flow.Flow
 
@@ -182,6 +183,16 @@ interface CachedLyricDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(lyric: CachedLyric)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecording(song: QQSong)
+
+    @Transaction
+    suspend fun insertWithRecording(lyric: CachedLyric, song: QQSong) {
+        require(lyric.songId == song.id && lyric.qqSongId == song.qid)
+        insertRecording(song)
+        insert(lyric)
+    }
 
     @Query("DELETE FROM cached_lyric WHERE songId = :songId")
     suspend fun delete(songId: String)

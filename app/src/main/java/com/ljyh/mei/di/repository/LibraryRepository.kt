@@ -21,6 +21,7 @@ import com.ljyh.mei.data.model.room.CachedLyric
 import com.ljyh.mei.data.model.room.HistoryItem
 import com.ljyh.mei.data.model.room.Like
 import com.ljyh.mei.data.model.room.PlaybackHistory
+import com.ljyh.mei.data.model.room.QQSong
 import com.ljyh.mei.data.model.room.Song
 import com.ljyh.mei.di.dao.AlbumsDao
 import com.ljyh.mei.di.dao.CachedLyricDao
@@ -236,6 +237,7 @@ class AlbumsRepository @Inject constructor(private val dao: AlbumsDao) {
 class CachedLyricRepository @Inject constructor(private val dao: CachedLyricDao) {
     fun get(songId: String): Flow<CachedLyric?> = dao.get(songId)
     suspend fun insert(lyric: CachedLyric) = dao.insert(lyric)
+    suspend fun insertWithRecording(lyric: CachedLyric, song: QQSong) = dao.insertWithRecording(lyric, song)
     suspend fun delete(songId: String) = dao.delete(songId)
     suspend fun deleteOld(before: Long) = dao.deleteOld(before)
     suspend fun deleteAll() = dao.deleteAll()

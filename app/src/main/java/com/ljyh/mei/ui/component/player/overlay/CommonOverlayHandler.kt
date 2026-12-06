@@ -226,11 +226,7 @@ fun CommonOverlayHandler(
 
                 },
                 viewModel = playerViewModel,
-                onFindLyrics = if (actionMetadata != null) {
-                    {
-                        actionMetadata?.let { playerViewModel.searchQQSong(it.title); overlayHandler.showQQMusicSelection(it) }
-                    }
-                } else null,
+                onFindLyrics = actionMetadata?.let { metadata -> { overlayHandler.showQQMusicSelection(metadata) } },
                 onFindLyricsLongClick = if (stateContainer.lyricLine.source == LyricSource.QQMusic && actionMetadata != null) {
                     {
                         playerViewModel.deleteSongById(actionMetadata.lyricStorageKey())

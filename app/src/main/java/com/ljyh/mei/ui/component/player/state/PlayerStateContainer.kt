@@ -22,7 +22,6 @@ import androidx.media3.common.Player.STATE_READY
 import androidx.media3.common.util.UnstableApi
 import com.ljyh.mei.data.model.MediaMetadata
 import com.ljyh.mei.data.model.metadata
-import com.ljyh.mei.data.model.qq.u.SearchResult
 import com.ljyh.mei.data.model.room.Playlist
 import com.ljyh.mei.data.network.Resource
 import com.ljyh.mei.playback.PlayerConnection
@@ -69,9 +68,6 @@ class PlayerStateContainer(
         internal set
 
     lateinit var mediaMetadata: State<MediaMetadata?>
-        internal set
-
-    lateinit var qqLyricSearch: State<Resource<SearchResult>>
         internal set
 
     lateinit var checkSongLike: State<Resource<Boolean>>
@@ -159,7 +155,6 @@ fun rememberPlayerStateContainer(
     container.canSkipNext = playerConnection.canSkipNext.collectAsStateWithLifecycle()
     container.isFMMode = playerConnection.isFMMode.collectAsStateWithLifecycle()
 
-    container.qqLyricSearch = playerViewModel.searchResult.collectAsStateWithLifecycle()
     container.checkSongLike = playerViewModel.like.collectAsStateWithLifecycle()
     container.canLike = playerViewModel.canLike.collectAsStateWithLifecycle()
     container.allPlaylist = playerViewModel.localPlaylists.collectAsStateWithLifecycle()
@@ -245,7 +240,7 @@ fun rememberPlayerStateContainer(
     val lyricManager = playerViewModel.lyricManager
     val lyricMetadata = container.mediaMetadata.value
     val lyricKey = lyricMetadata?.lyricStorageKey()
-    LifecycleStartedEffect(container, lyricManager, lyricKey) {
+    LifecycleStartedEffect(container, lyricManager, lyricMetadata) {
         container.currentSongId = lyricKey
         if (lyricKey == null || lyricMetadata == null ||
             playerConnection.player.currentMediaItem?.metadata?.lyricStorageKey() != lyricKey

@@ -5,13 +5,8 @@ import com.mocharealm.accompanist.lyrics.core.model.karaoke.KaraokeLine
 import com.mocharealm.accompanist.lyrics.core.model.synced.UncheckedSyncedLine
 import com.mocharealm.accompanist.lyrics.core.parser.ILyricsParser
 import com.mocharealm.accompanist.lyrics.core.utils.LrcMetadataHelper
-import kotlin.math.abs
 
-private data class TranslationLine(val time: Int, val text: String)
 object LRCParser : ILyricsParser {
-    private val lrcLineRegex = Regex("\\[(\\d{1,2}:\\d{1,2}[.:]\\d{2,3})]+(.*)")
-    // A separate regex for parsing translation files
-    private val translationLrcRegex = Regex("\\[(\\d{2}):(\\d{2})[.:](\\d{2,3})](.*)")
     private val timeStampRegex = Regex("\\[(\\d{1,2}:\\d{1,2}[.:]\\d{2,3})]")
 
 
@@ -27,15 +22,11 @@ object LRCParser : ILyricsParser {
         val mainOffsetMs = extractLyricHeaderOffsetMs(rawLines)
         val lyricsLines = LrcMetadataHelper.removeAttributes(rawLines)
 
-        var data = lyricsLines
+        val data = lyricsLines
             .flatMap { line -> parseLine(line, mainOffsetMs) }
             .sortedBy { it.start }
 
-        if (!translationLrc.isNullOrBlank()) {
-            data = data.mergeWithExternalTranslation(translationLrc)
-        }
-
-        val finalLines = data
+        val finalLines = TranslationHelper.mergeLRC(data, translationLrc)
             .rearrangeTime()
             .map { it.toSyncedLine() }
             .filter { it.content.isNotBlank() }
@@ -129,45 +120,6 @@ object LRCParser : ILyricsParser {
             )
         }
     }
-    /**
-     * 新增：高效地将外部翻译文本合并到歌词行列表中。
-     */
-    private fun List<UncheckedSyncedLine>.mergeWithExternalTranslation(translationLrc: String): List<UncheckedSyncedLine> {
-        val mainLines = this
-        val transOffsetMs = extractLyricHeaderOffsetMs(translationLrc)
-
-        val translationLines = translationLrc.lines().mapNotNull { line ->
-            translationLrcRegex.matchEntire(line.trim())?.let { match ->
-                try {
-                    val time = match.groupValues[1] + ":" + match.groupValues[2] + "." + match.groupValues[3]
-                    val text = match.groupValues[4].trim()
-                    if (text.startsWith("//")) null
-                    else TranslationLine(shiftHeaderTimestamp(time.parseAsTime(), transOffsetMs), text)
-                } catch (e: Exception) { null }
-            }
-        }
-
-        if (translationLines.isEmpty()) return mainLines
-        val finalLines = mutableListOf<UncheckedSyncedLine>()
-        var j = 0
-
-        for (mainLine in mainLines) {
-            while (j < translationLines.size - 1 &&
-                abs(translationLines[j].time - mainLine.start) > abs(translationLines[j + 1].time - mainLine.start)
-            ) {
-                j++
-            }
-
-            // Assign the translation if found
-            if (j < translationLines.size) {
-                finalLines.add(mainLine.copy(translation = translationLines[j].text))
-            } else {
-                finalLines.add(mainLine)
-            }
-        }
-        return finalLines
-    }
-
     /**
      * 原始方法：用于处理在同一文件中、时间戳完全相同的交错翻译。
      */

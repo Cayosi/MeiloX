@@ -13,6 +13,8 @@ data class LyricData(
     val source: LyricSource = LyricSource.Empty,
     val lyricLine: SyncedLyrics,
     @Transient internal val privateSession: BoundSourceFeatures? = null,
+    @Transient internal val qqSongId: String? = null,
+    @Transient internal val isTimelineVerifiedWordFallback: Boolean = false,
 )
 
 
@@ -29,6 +31,7 @@ data class LyricCandidate(
     val variant: LyricVariant? = null,
     val preview: String = "",
     val isSelected: Boolean = false,
+    val isWordTimed: Boolean = false,
 )
 
 /** Stable per-song choices; a null variant retains the legacy source-only preference. */
@@ -47,7 +50,8 @@ sealed class LyricSourceData(val source: LyricSource, val priority: Int) {
     data class QQMusic(
         val lyric: LyricResult.MusicMusichallSongPlayLyricInfoGetPlayLyricInfo.Data,
         val isQRC: Boolean = true,
-        val lrcContent: String? = null
+        val lrcContent: String? = null,
+        val lineLyric: LyricResult.MusicMusichallSongPlayLyricInfoGetPlayLyricInfo.Data? = null,
     ) : LyricSourceData(LyricSource.QQMusic, 1)
 
     data class AM(val lyric: String) : LyricSourceData(LyricSource.AM, 3)

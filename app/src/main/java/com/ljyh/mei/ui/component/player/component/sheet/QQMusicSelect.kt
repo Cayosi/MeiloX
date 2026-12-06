@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,10 +41,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,16 +68,20 @@ import com.ljyh.mei.ui.component.sheet.rememberMeiloXSheetDismissal
 import io.github.neoruaa.glasmio.ui.GlasmioSheetTopToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioSheetToolbarButton
 import io.github.neoruaa.glasmio.ui.GlasmioSheetState
+import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import io.github.neoruaa.glasmio.ui.rememberGlasmioSheetState
 import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.icons.SfIcon
 import com.ljyh.mei.ui.local.LocalPlayerConnection
 import com.ljyh.mei.ui.model.LyricCandidate
 import com.ljyh.mei.ui.model.LyricSource
-import com.ljyh.mei.ui.model.LyricVariant
 import com.ljyh.mei.utils.TimeUtils.formatDuration
 import com.ljyh.mei.utils.TimeUtils.formatSeconds
+import com.ljyh.mei.utils.lyric.hasDirectQQSongId
+import kotlinx.coroutines.delay
 import kotlin.math.abs
+
+private const val LyricSearchDebounceMillis = 350L
 
 @Composable
 fun QQMusicSelectSheet(
@@ -83,10 +95,11 @@ fun QQMusicSelectSheet(
     val sheetState = rememberGlasmioSheetState(skipPartiallyExpanded = false)
     val connection = LocalPlayerConnection.current
     val playingMetadata = connection?.mediaMetadata?.collectAsState()?.value
-    val closeRequested = connection != null && playingMetadata?.id != mediaMetadata.id
-    val retainedCandidates = remember(mediaMetadata.id) { mutableStateOf(candidates) }
-    val retainedOffset = remember(mediaMetadata.id) { mutableStateOf(offsetMs) }
-    val retainedSearch = remember(mediaMetadata.id) { mutableStateOf(searchResult) }
+    val track = mediaMetadata.trackRef
+    val closeRequested = connection != null && playingMetadata?.trackRef != track
+    val retainedCandidates = remember(track) { mutableStateOf(candidates) }
+    val retainedOffset = remember(track) { mutableStateOf(offsetMs) }
+    val retainedSearch = remember(track) { mutableStateOf(searchResult) }
     SideEffect {
         if (!closeRequested) {
             retainedCandidates.value = candidates
@@ -106,8 +119,11 @@ fun QQMusicSelectSheet(
         onResetOffset = { viewmodel.resetLyricOffset(mediaMetadata) },
         onResetSource = { viewmodel.resetLyricSource(mediaMetadata) },
         onDismiss = onDismiss,
+        onSearch = { query -> viewmodel.searchQQSong(mediaMetadata, query) },
         sheetState = sheetState,
         closeRequested = closeRequested,
+        searchPrefilledQuery = (track.hasDirectQQSongId() || track.providerId == "qqmusic") &&
+            (displayedSearch as? Resource.Success)?.data?.isEmpty() == true,
     )
 }
 
@@ -123,14 +139,50 @@ internal fun LyricSelectionSheet(
     onResetOffset: () -> Unit,
     onResetSource: () -> Unit,
     onDismiss: () -> Unit,
+    onSearch: (String) -> Unit = {},
     sheetState: GlasmioSheetState = rememberGlasmioSheetState(skipPartiallyExpanded = false),
     closeRequested: Boolean = false,
+    searchPrefilledQuery: Boolean = false,
 ) {
     val dismissal = rememberMeiloXSheetDismissal(onDismiss, sheetState = sheetState)
     val listState = rememberLazyListState()
     val closing = dismissal.isDismissing
+    val canSearch = !closing && !closeRequested
+    val track = mediaMetadata.trackRef
+    val initialArtist = mediaMetadata.artists.firstOrNull()?.name.orEmpty()
+    var title by rememberSaveable(track, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(mediaMetadata.title))
+    }
+    var artist by rememberSaveable(track, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initialArtist))
+    }
+    val prefilledQuery = remember(track) {
+        lyricSearchQuery(mediaMetadata.title, initialArtist)
+    }
+    var dispatchedQuery by remember(track) { mutableStateOf<String?>(null) }
+    val query = lyricSearchQuery(title.text, artist.text)
+    val composing = title.composition != null || artist.composition != null
+
+    fun searchNow() {
+        if (!canSearch) return
+        dispatchedQuery = query
+        onSearch(query)
+    }
+
     fun closeSheet(afterClose: () -> Unit = {}) {
         dismissal.requestDismiss(afterClose)
+    }
+
+    LaunchedEffect(track, query, composing, canSearch, searchPrefilledQuery) {
+        // The player normally searches as the track loads. Its direct QQ lookup skips the catalog.
+        val shouldSearch = query != prefilledQuery || dispatchedQuery != null || searchPrefilledQuery
+        if (canSearch && !composing && shouldSearch && query != dispatchedQuery) {
+            delay(LyricSearchDebounceMillis)
+            if (query != dispatchedQuery) {
+                dispatchedQuery = query
+                onSearch(query)
+            }
+        }
     }
 
     LaunchedEffect(closeRequested) {
@@ -145,10 +197,14 @@ internal fun LyricSelectionSheet(
         title = stringResource(R.string.lyric_selection_title),
         topBarBlurProgress = rememberGlasmioHeaderScrollEdge(listState),
         topBar = {
+            val focusManager = LocalFocusManager.current
             GlasmioSheetTopToolbar(
                 title = stringResource(R.string.lyric_selection_title),
                 actions = {
-                    GlasmioSheetToolbarButton(onClick = { closeSheet() }, enabled = !closing) {
+                    GlasmioSheetToolbarButton(onClick = {
+                        focusManager.clearFocus()
+                        closeSheet()
+                    }, enabled = !closing) {
                         SfIcon("xmark", stringResource(R.string.lyric_selection_close), size = 20.dp)
                     }
                 },
@@ -156,6 +212,7 @@ internal fun LyricSelectionSheet(
         },
     ) {
         val sheetPadding = LocalGlasmioSheetContentPadding.current
+        val focusManager = LocalFocusManager.current
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxWidth().weight(1f).testTag("lyric-selection-list"),
@@ -166,9 +223,16 @@ internal fun LyricSelectionSheet(
         ) {
             item(key = "reference") {
                 CurrentReferenceHeader(
-                    mediaMetadata.title,
-                    mediaMetadata.artists.firstOrNull()?.name.orEmpty(),
-                    mediaMetadata.duration,
+                    title = title,
+                    artist = artist,
+                    duration = mediaMetadata.duration,
+                    enabled = canSearch,
+                    onTitleChange = { title = it },
+                    onArtistChange = { artist = it },
+                    onSearch = {
+                        focusManager.clearFocus()
+                        searchNow()
+                    },
                 )
             }
             item(key = "timing") {
@@ -201,9 +265,11 @@ internal fun LyricSelectionSheet(
                         },
                         candidate = candidate,
                         targetDuration = mediaMetadata.duration,
-                        targetTitle = mediaMetadata.title,
                         enabled = !closing,
-                        onClick = { closeSheet { onSelectCandidate(candidate) } },
+                        onClick = {
+                            focusManager.clearFocus()
+                            closeSheet { onSelectCandidate(candidate) }
+                        },
                     )
                 }
             }
@@ -230,6 +296,9 @@ internal fun LyricSelectionSheet(
         }
     }
 }
+
+private fun lyricSearchQuery(title: String, artist: String): String =
+    listOf(title.trim(), artist.trim()).filter(String::isNotEmpty).joinToString(" ")
 
 @Composable
 private fun LyricTimingControls(
@@ -274,30 +343,46 @@ private fun LyricTimingControls(
 }
 
 @Composable
-private fun CurrentReferenceHeader(title: String, artist: String, duration: Long) {
+private fun CurrentReferenceHeader(
+    title: TextFieldValue,
+    artist: TextFieldValue,
+    duration: Long,
+    enabled: Boolean,
+    onTitleChange: (TextFieldValue) -> Unit,
+    onArtistChange: (TextFieldValue) -> Unit,
+    onSearch: () -> Unit,
+) {
+    val titleLabel = stringResource(R.string.lyric_selection_track_title)
+    val artistLabel = stringResource(R.string.lyric_selection_track_artist)
+    val keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+    val keyboardActions = KeyboardActions(onSearch = { onSearch() })
     GlasmioGroupedList {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+        GlasmioTextField(
+            value = title,
+            onValueChange = onTitleChange,
+            modifier = Modifier.testTag("lyric-search-title").semantics { contentDescription = titleLabel },
+            placeholder = titleLabel,
+            enabled = enabled,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            trailing = {
                 Text(
                     text = formatDuration(duration),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
+                    color = LocalGlassColors.current.secondaryContent,
+                    modifier = Modifier.padding(start = 12.dp),
                 )
-            }
-            Text(text = artist, style = MaterialTheme.typography.bodySmall, color = LocalGlassColors.current.secondaryContent)
-        }
+            },
+        )
+        GlasmioTextField(
+            value = artist,
+            onValueChange = onArtistChange,
+            modifier = Modifier.testTag("lyric-search-artist").semantics { contentDescription = artistLabel },
+            placeholder = artistLabel,
+            enabled = enabled,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+        )
     }
 }
 
@@ -306,7 +391,6 @@ private fun LyricCandidateItem(
     modifier: Modifier = Modifier,
     candidate: LyricCandidate,
     targetDuration: Long,
-    targetTitle: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
@@ -314,9 +398,6 @@ private fun LyricCandidateItem(
     val targetSeconds = targetDuration / 1000
     val durationDiff = abs(targetSeconds - candidateSeconds)
     val isDurationMatch = durationDiff <= 3
-    val isTitleMatch = candidate.title.contains(targetTitle, ignoreCase = true) ||
-        targetTitle.contains(candidate.title, ignoreCase = true)
-    val isHighlyRecommended = isDurationMatch && isTitleMatch
     val secondaryColor = MaterialTheme.colorScheme.onSurfaceVariant
     val (sourceIcon, sourceName) = when (candidate.source) {
         LyricSource.NetEaseCloudMusic -> R.drawable.netease to R.string.lyric_selection_source_netease
@@ -324,13 +405,7 @@ private fun LyricCandidateItem(
         LyricSource.AM -> R.drawable.am to R.string.lyric_selection_source_am
         LyricSource.Empty, LyricSource.Loading, LyricSource.Provider -> R.drawable.empty to R.string.lyric_selection_source_other
     }
-    val versionName = candidate.variant?.let { variant ->
-        stringResource(when (variant) {
-            LyricVariant.AppleMusic -> R.string.lyric_version_ttml
-            LyricVariant.NeteaseYrc, LyricVariant.QqQrc, LyricVariant.ProviderQrc -> R.string.lyric_version_word
-            LyricVariant.NeteaseLrc, LyricVariant.QqLrc, LyricVariant.ProviderLrc -> R.string.lyric_version_line
-        })
-    }
+    val sourceLabel = stringResource(sourceName)
 
     Row(
         modifier = modifier
@@ -356,35 +431,40 @@ private fun LyricCandidateItem(
                     text = candidate.title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isHighlyRecommended) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                if (candidate.isWordTimed) {
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = ContinuousRoundedRectangle(4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.lyric_version_word),
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = secondaryColor,
+                            maxLines = 1,
+                        )
+                    }
+                }
                 if (candidate.isSelected) {
                     Spacer(Modifier.width(8.dp))
                     SfIcon("checkmark", stringResource(R.string.lyric_version_selected), size = 16.dp)
-                } else if (isHighlyRecommended && candidate.variant == null) {
-                    Spacer(Modifier.width(8.dp))
-                    Surface(color = MaterialTheme.colorScheme.primary, shape = ContinuousRoundedRectangle(4.dp)) {
-                        Text(
-                            stringResource(R.string.lyric_selection_best_match),
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(
                     painterResource(sourceIcon),
-                    contentDescription = stringResource(sourceName),
+                    contentDescription = sourceLabel,
                     tint = secondaryColor,
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = if (versionName != null) "${stringResource(sourceName)} · $versionName" else
+                    text = if (candidate.variant != null) sourceLabel else
                         listOf(candidate.artist, candidate.album).filter(String::isNotBlank).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = secondaryColor,

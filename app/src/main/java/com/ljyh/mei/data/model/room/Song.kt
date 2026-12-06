@@ -42,4 +42,5 @@ data class QQSong(
     val artist: String,
     val album: String,
     val duration: Long,
+    @ColumnInfo(defaultValue = "NULL") val mid: String? = null,
 )

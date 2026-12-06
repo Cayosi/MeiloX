@@ -132,21 +132,7 @@ class DuetDetector @Inject constructor() {
 
     private fun hasStandaloneRoles(lrc: String): Boolean {
         val lines = lrc.lines()
-        val markRegex = Regex("""^\[(\d+):(\d+(?:\.\d+)?)\]\s*([A-Za-z0-9]+)[:：]\s*${'$'}""")
-        val roles = mutableSetOf<String>()
-        for (i in lines.indices) {
-            val match = markRegex.find(lines[i].trim()) ?: continue
-            val role = singerRole(match.groupValues[3]) ?: continue
-            val tsMs = match.groupValues[1].toInt() * 60 * 1000 + (match.groupValues[2].toDouble() * 1000).toLong()
-            if (i + 1 < lines.size) {
-                val nextMatch = Regex("""^\[(\d+):(\d+(?:\.\d+)?)\]""").find(lines[i + 1].trim())
-                if (nextMatch != null) {
-                    val nextTs = nextMatch.groupValues[1].toInt() * 60 * 1000 + (nextMatch.groupValues[2].toDouble() * 1000).toLong()
-                    if (nextTs - tsMs <= 1000) roles.add(role.lowercase())
-                }
-            }
-        }
-        return roles.size >= 2
+        return lines.indices.asSequence().mapNotNull { standaloneRole(lines, it) }.distinct().take(2).count() == 2
     }
 
     private fun hasRolePrefixes(lrc: String): Boolean {
@@ -162,6 +148,14 @@ class DuetDetector @Inject constructor() {
         return singerRole(match.groupValues[1].ifBlank { match.groupValues[2] })
     }
 
+    private fun standaloneRole(lines: List<String>, index: Int): String? {
+        val match = STANDALONE_ROLE_REGEX.find(lines[index].trim()) ?: return null
+        val role = singerRole(match.groupValues[2]) ?: return null
+        val marker = match.groupValues[1].parseAsTime()
+        val next = lines.getOrNull(index + 1)?.let { extractTimestampMs(it) } ?: return null
+        return role.takeIf { role.length <= 15 && next - marker in 1L..1_000L }
+    }
+
     private fun singerRole(label: String): String? {
         val role = label.trim().lowercase()
         if (role.isEmpty()) return null
@@ -173,32 +167,17 @@ class DuetDetector @Inject constructor() {
 
     private fun detectStandaloneSegments(lrc: String): List<DuetSegment>? {
         val lines = lrc.lines()
-        val markRegex = Regex("""^\[(\d+):(\d+(?:\.\d+)?)\]\s*([A-Za-z0-9]+)[:：]\s*${'$'}""")
-        val wordCharRegex = Regex("""[A-Za-z0-9]""")
         val segments = mutableListOf<DuetSegment>()
         var currentRole: String? = null
         var currentStart = -1
 
         for (i in lines.indices) {
-            val line = lines[i].trim()
-            val markMatch = markRegex.find(line)
-            if (markMatch != null) {
-                val role = singerRole(markMatch.groupValues[3]) ?: continue
-                val tsMs = markMatch.groupValues[1].toInt() * 60 * 1000 + (markMatch.groupValues[2].toDouble() * 1000).toLong()
-                val nextIsLyric = i + 1 < lines.size &&
-                    Regex("""^\[(\d+):(\d+(?:\.\d+)?)\]""").find(lines[i + 1].trim())?.let {
-                        val nt = it.groupValues[1].toInt() * 60 * 1000 + (it.groupValues[2].toDouble() * 1000).toLong()
-                        nt - tsMs in 1..1000
-                    } ?: false
-
-                if (nextIsLyric && role.length in 1..15 && wordCharRegex.containsMatchIn(role)) {
-                    if (currentRole != null && currentStart >= 0) {
-                        segments.add(DuetSegment(currentRole, currentStart, i))
-                    }
-                    currentRole = role
-                    currentStart = i + 1
-                }
+            val role = standaloneRole(lines, i) ?: continue
+            if (currentRole != null && currentStart >= 0) {
+                segments.add(DuetSegment(currentRole, currentStart, i))
             }
+            currentRole = role
+            currentStart = i + 1
         }
         if (currentRole != null && currentStart >= 0) {
             segments.add(DuetSegment(currentRole, currentStart, lines.size))
@@ -244,11 +223,12 @@ class DuetDetector @Inject constructor() {
 
         val timeRanges = lrcForTimestamps?.let { lrc ->
             val lrcLines = lrc.lines()
+            val offset = extractLyricHeaderOffsetMs(lrcLines)
             duet.mapIndexedNotNull { i, seg ->
-                val startTs = extractTimestampMs(lrcLines.getOrNull(seg.startLine) ?: "")
+                val startTs = extractTimestampMs(lrcLines.getOrNull(seg.startLine) ?: "", offset)
                     ?: return@mapIndexedNotNull null
                 val endTs = duet.getOrNull(i + 1)?.let { next ->
-                    extractTimestampMs(lrcLines.getOrNull(next.startLine) ?: "")
+                    extractTimestampMs(lrcLines.getOrNull(next.startLine) ?: "", offset)
                 } ?: Long.MAX_VALUE
                 // The final singer remains active to the end; the next singer owns the boundary.
                 seg to (startTs until endTs)
@@ -284,17 +264,18 @@ class DuetDetector @Inject constructor() {
         return SyncedLyrics(lines = filtered)
     }
 
-    private fun extractTimestampMs(line: String): Long? {
-        val match = Regex("""^\[(\d+):(\d+(?:\.\d+)?)\]""").find(line.trim()) ?: return null
-        val min = match.groupValues[1].toInt()
-        val sec = match.groupValues[2].toDouble()
-        return (min * 60 * 1000 + sec * 1000).toLong()
-    }
+    private fun extractTimestampMs(line: String, offset: Int = 0): Long? =
+        TIMESTAMP_REGEX.find(line.trim())?.groupValues?.get(1)?.let {
+            shiftHeaderTimestamp(it.parseAsTime(), offset).toLong()
+        }
 
     companion object {
         private const val TAG = "DuetDetector"
+        private const val ROLE_TIMESTAMP = """\d{1,2}:\d{1,2}(?:[.:]\d{1,3})?"""
+        private val TIMESTAMP_REGEX = Regex("""^\[($ROLE_TIMESTAMP)]""")
+        private val STANDALONE_ROLE_REGEX = Regex("""^\[($ROLE_TIMESTAMP)]\s*([A-Za-z0-9]+)[:：]\s*$""")
         private val ROLE_PREFIX_REGEX =
-            Regex("""^\[\d+:\d+(?:\.\d+)?\](?:【([^】]+)】|(\S{1,8})[：:])\s*""")
+            Regex("""^\[$ROLE_TIMESTAMP]\s*(?:【([^】]+)】|(\S{1,8})[：:])\s*""")
         private val CREDIT_SEPARATOR_REGEX = Regex("""[/／&＆+、]""")
         private val CREDIT_LABELS = setOf(
             "词", "曲", "词曲", "作词", "填词", "作曲", "编曲", "演唱", "原唱", "翻唱",

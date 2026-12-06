@@ -878,8 +878,9 @@
     <string name="artist_all_albums">All Albums</string>
     <string name="artist_albums_empty">No albums available</string>
     <string name="lyric_selection_title">Lyric sources</string>
+    <string name="lyric_selection_track_title">Song title</string>
+    <string name="lyric_selection_track_artist">Artist</string>
     <string name="lyric_selection_close">Close lyric sources</string>
-    <string name="lyric_selection_best_match">Best match</string>
     <string name="lyric_selection_source_netease">NetEase Cloud Music</string>
     <string name="lyric_selection_source_qq">QQ Music</string>
     <string name="lyric_selection_source_am">Apple Music</string>
@@ -1097,8 +1098,6 @@
     <string name="local_library_downloaded">Downloaded</string>
     <!-- values/lyric_versions.xml -->
     <string name="lyric_version_word">Word by word</string>
-    <string name="lyric_version_line">Line by line</string>
-    <string name="lyric_version_ttml">TTML</string>
     <string name="lyric_version_selected">Selected lyric version</string>
     <!-- values/lyricon.xml -->
     <string-array name="lyricon_module_tags">

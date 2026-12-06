@@ -49,7 +49,7 @@ class PlayerViewModel @Inject constructor(
     private val sourceRouter: SourceRouter,
     private val sourceFeatures: SourceFeatureClient,
 ) : ViewModel() {
-    val searchResult: StateFlow<Resource<SearchResult>> = lyricManager.qqSearchResult
+    val searchResult = lyricManager.qqSearchResult
     val lyric: StateFlow<LyricData> = lyricManager.lyricData
     val lyricCandidates: StateFlow<List<LyricCandidate>> = lyricManager.lyricCandidates
     val lyricOffsetMs: StateFlow<Int> = lyricManager.lyricOffsetMs
@@ -280,8 +280,8 @@ class PlayerViewModel @Inject constructor(
     private val _qqSong = MutableStateFlow<QQSong?>(null)
     val qqSong: StateFlow<QQSong?> = _qqSong
 
-    fun searchQQSong(keyword: String) {
-        lyricManager.searchQQSong(keyword)
+    fun searchQQSong(metadata: MediaMetadata, keyword: String) {
+        lyricManager.searchQQSong(metadata, keyword)
     }
 
     fun selectQQSong(

@@ -873,8 +873,9 @@
   <string name="artist_all_albums">すべてのアルバム</string>
   <string name="artist_albums_empty">利用できるアルバムはありません</string>
   <string name="lyric_selection_title">歌詞のソース</string>
+  <string name="lyric_selection_track_title">曲名</string>
+  <string name="lyric_selection_track_artist">アーティスト</string>
   <string name="lyric_selection_close">歌詞のソースを閉じる</string>
-  <string name="lyric_selection_best_match">ベストマッチ</string>
   <string name="lyric_selection_source_netease">NetEase Cloud Music</string>
   <string name="lyric_selection_source_qq">QQ Music</string>
   <string name="lyric_selection_source_am">Apple Music</string>
@@ -1092,8 +1093,6 @@
   <string name="local_library_downloaded">ダウンロード済み</string>
   <!-- values/lyric_versions.xml -->
   <string name="lyric_version_word">単語ごと</string>
-  <string name="lyric_version_line">行ごと</string>
-  <string name="lyric_version_ttml">TTML</string>
   <string name="lyric_version_selected">選択中の歌詞のバージョン</string>
   <!-- values/lyricon.xml -->
   <string-array name="lyricon_module_tags">

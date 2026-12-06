@@ -4,6 +4,11 @@ import com.ljyh.mei.source.api.Track
 import java.text.Normalizer
 import java.util.Locale
 
+private val IsrcPattern = Regex("[A-Z]{2}[A-Z0-9]{3}[0-9]{7}")
+
+internal fun normalizeIsrc(value: String?): String? =
+    value?.filter(Char::isLetterOrDigit)?.uppercase(Locale.ROOT)?.takeIf(IsrcPattern::matches)
+
 data class MatchCandidate(val track: Track, val confidence: Double, val reasons: List<String>)
 
 /** Conservative recording matching. Missing evidence never counts as agreement. */
@@ -45,8 +50,8 @@ class TrackMatcher {
 
     private fun score(origin: Track, candidate: Track): MatchCandidate? {
         if (origin.explicit != candidate.explicit || versions(origin) != versions(candidate)) return null
-        val originIsrc = validIsrc(origin.isrc)
-        val candidateIsrc = validIsrc(candidate.isrc)
+        val originIsrc = normalizeIsrc(origin.isrc)
+        val candidateIsrc = normalizeIsrc(candidate.isrc)
         if (!originIsrc.isNullOrBlank() && !candidateIsrc.isNullOrBlank()) {
             if (origin.durationMs > 0 && candidate.durationMs > 0 && !durationsAgree(origin.durationMs, candidate.durationMs)) return null
             return if (originIsrc == candidateIsrc) MatchCandidate(candidate, 1.0, listOf("isrc", "version")) else null
@@ -75,9 +80,6 @@ class TrackMatcher {
 
     private fun artistNames(track: Track): Set<String> =
         track.artists.map { normalize(it.name) }.filter(String::isNotBlank).toSet()
-
-    private fun validIsrc(value: String?): String? = value?.filter(Char::isLetterOrDigit)?.uppercase(Locale.ROOT)
-        ?.takeIf { Regex("[A-Z]{2}[A-Z0-9]{3}[0-9]{7}").matches(it) }
 
     private fun durationsAgree(origin: Long, candidate: Long): Boolean {
         val difference = kotlin.math.abs(origin - candidate)

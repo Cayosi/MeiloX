@@ -119,6 +119,25 @@ class DuetRoleAlignmentTest {
         }
     }
 
+    @Test
+    fun timestampedRolesRespectHeaderOffsetsAndIgnoreMalformedMarkers() {
+        val roleLyrics = """
+            [offset:500]
+            [999999999999:00.00]A:
+            [00:01:00]Alice:
+            [00:01:500]First
+            [00:02:00]Bob:
+            [00:02:500]Second
+        """.trimIndent()
+
+        assertTrue(detector.isDuetLikely(roleLyrics))
+        val aligned = requireNotNull(detector.mergeWithDuet(netease(roleLyrics), qq(1_000, 1_800, 2_000)))
+        assertEquals(
+            listOf(KaraokeAlignment.Start, KaraokeAlignment.Start, KaraokeAlignment.End),
+            aligned.lyricLine.lines.map { (it as KaraokeLine).alignment },
+        )
+    }
+
     private fun netease(lrc: String) = LyricSourceData.NetEase(
         Lyric(
             code = 200, klyric = null, lrc = Lyric.Lrc(lrc, 1), qfy = false,

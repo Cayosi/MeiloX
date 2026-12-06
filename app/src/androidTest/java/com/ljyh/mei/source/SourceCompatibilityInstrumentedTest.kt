@@ -735,7 +735,7 @@ class SourceCompatibilityInstrumentedTest {
             }
             val db = AppDatabase.openDatabase(context, name).also { migrated = it }
             val sqlite = db.openHelper.writableDatabase
-            assertEquals(20, sqlite.version)
+            assertEquals(21, sqlite.version)
             val downloaded = checkNotNull(db.songDao().getById("42"))
             assertEquals("netease", downloaded.providerId)
             assertEquals("42", downloaded.providerTrackId)
@@ -750,7 +750,15 @@ class SourceCompatibilityInstrumentedTest {
             assertEquals(9, db.downloadDao().playbackCount("42"))
             assertNotNull(db.likeDao().getLike("42"))
             assertEquals("qq-lyric-id", db.qqSongDao().getSong("42").first()!!.qid)
-            assertEquals("[00:00]Lyric", db.cachedLyricDao().get("42").first()!!.content)
+            val cachedLyric = db.cachedLyricDao().get("42").first()!!
+            assertEquals("[00:00]Lyric", cachedLyric.content)
+            assertNull(cachedLyric.qqSongId)
+            val legacyRecording = db.qqSongDao().getSong("42").first()!!
+            assertNull(legacyRecording.mid)
+            val verified = legacyRecording.copy(qid = "123", mid = "00VerifiedMid")
+            db.cachedLyricDao().insertWithRecording(cachedLyric.copy(qqSongId = verified.qid), verified)
+            assertEquals(verified.qid, db.cachedLyricDao().get("42").first()!!.qqSongId)
+            assertEquals(verified, db.qqSongDao().getSong("42").first())
             val download = checkNotNull(db.downloadDao().getBySongId("42"))
             assertEquals("", download.requestId)
             assertEquals("netease", download.actualAudioProviderId)
