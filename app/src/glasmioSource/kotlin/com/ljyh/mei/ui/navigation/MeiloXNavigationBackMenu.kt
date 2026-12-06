@@ -1,7 +1,7 @@
 package com.ljyh.mei.ui.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.ljyh.mei.R
 import com.ljyh.mei.ui.screen.Index
@@ -18,7 +18,7 @@ internal fun MeiloXNavigationBackMenu(
     backdrop: Backdrop,
     content: @Composable ((Any) -> GlasmioHeaderSpec) -> Unit,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val stack = navigator.selectedStack
     GlasmioNavigationBackMenu(
         backStack = stack.map(MeiRoute::contentKey),
@@ -26,8 +26,8 @@ internal fun MeiloXNavigationBackMenu(
             val position = stack.indexOfFirst { it.contentKey == key }
             val rootTab = stack.getOrNull(position)?.takeIf(MeiRoute::isTabRoot)?.tab
             headers.historyTitle(key) ?: Index.entries.firstOrNull { it.route == rootTab }
-                ?.let { context.getString(it.labelRes) }
-                ?: context.getString(R.string.navigation_history_page, (position + 1).coerceAtLeast(1))
+                ?.let { resources.getString(it.labelRes) }
+                ?: resources.getString(R.string.navigation_history_page, (position + 1).coerceAtLeast(1))
         },
         onBackStackChange = { retained ->
             stack.firstOrNull { it.contentKey == retained.lastOrNull() }?.let(navigator::popTo)
