@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import com.ljyh.mei.constants.LandscapeMiniPlayerHeight
+import com.ljyh.mei.constants.MiniPlayerHeight
+import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerAccessoryLayout
 import com.ljyh.mei.ui.component.player.LocalPlayerLyricsRequest
 import com.ljyh.mei.ui.component.player.MiniPlayer
 import com.ljyh.mei.ui.component.player.component.FluidBackground
@@ -118,7 +120,7 @@ fun AppleMusicLandscapePlayer(
         state = state,
         modifier = modifier,
         collapsedDragOffset = miniPlayerVerticalOffset,
-        collapsedDragHeight = LandscapeMiniPlayerHeight,
+        collapsedDragHeight = if (LocalMiniPlayerAccessoryLayout.current == null) LandscapeMiniPlayerHeight else MiniPlayerHeight,
         topDragHeight = if (device.isTablet) 96.dp else 0.dp,
         transitionBackdrop = collapsedBackdrop,
         onDismiss = {

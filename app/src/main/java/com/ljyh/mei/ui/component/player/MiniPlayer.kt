@@ -87,22 +87,32 @@ import io.github.neoruaa.glasmio.core.defaultGlassColors
 import com.ljyh.mei.ui.local.LocalPlayerConnection
 import com.ljyh.mei.ui.theme.LocalAccentSeedColor
 import com.ljyh.mei.ui.theme.MusicTheme
+import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerAccessoryLayout
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeHint
 import com.ljyh.mei.ui.component.sheet.LocalMiniPlayerChromeMotion
 import com.ljyh.mei.ui.component.sheet.MiniPlayerChromeHint
+import com.ljyh.mei.ui.component.sheet.MiniPlayerAccessoryLayout
 import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
 import io.github.neoruaa.glasmio.scaffold.glasmioAdaptiveContent
 import kotlin.math.roundToInt
 
 internal val LocalMiniPlayerAppearance = staticCompositionLocalOf<Boolean?> { null }
 
-private fun Modifier.compactMiniPlayerHorizontalPadding(
+private fun Modifier.miniPlayerHorizontalPadding(
     compactProgress: State<Float>,
+    accessoryLayout: MiniPlayerAccessoryLayout?,
 ): Modifier = layout { measurable, constraints ->
-    val progress = compactProgress.value
-    val horizontalPadding = (BottomBarHorizontalPadding +
-        (MiniPlayerInlineHorizontalPadding - BottomBarHorizontalPadding) * progress).roundToPx()
-    val totalPadding = horizontalPadding * 2
+    val (start, end) = if (accessoryLayout != null) {
+        accessoryLayout.horizontalInsets(this, constraints.maxWidth)
+    } else {
+        val horizontalPadding = (BottomBarHorizontalPadding +
+            (MiniPlayerInlineHorizontalPadding - BottomBarHorizontalPadding) * compactProgress.value).roundToPx()
+        horizontalPadding to horizontalPadding
+    }
+    val totalPadding = start + end
+    if (accessoryLayout?.inline == true && totalPadding >= constraints.maxWidth) {
+        return@layout layout(constraints.maxWidth, constraints.minHeight) {}
+    }
     val childConstraints = constraints.copy(
         minWidth = (constraints.minWidth - totalPadding).coerceAtLeast(0),
         maxWidth = (constraints.maxWidth - totalPadding).coerceAtLeast(0),
@@ -112,7 +122,7 @@ private fun Modifier.compactMiniPlayerHorizontalPadding(
         .coerceIn(constraints.minWidth, constraints.maxWidth)
     val height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)
     layout(width, height) {
-        placeable.placeRelative(horizontalPadding, 0)
+        placeable.placeRelative(start, 0)
     }
 }
 
@@ -134,11 +144,10 @@ private fun Modifier.miniPlayerChromeHint(hint: MiniPlayerChromeHint?): Modifier
         )
     }
 
-private fun Modifier.compactNextButtonWidth(
-    compactProgress: State<Float>,
+private fun Modifier.nextButtonWidth(
+    visibility: State<Float>,
 ): Modifier = layout { measurable, constraints ->
-    val visibility = 1f - compactProgress.value.coerceIn(0f, 1f)
-    val width = (40.dp.toPx() * visibility).roundToInt()
+    val width = (40.dp.toPx() * visibility.value).roundToInt()
         .coerceIn(constraints.minWidth, constraints.maxWidth)
     val placeable = measurable.measure(
         constraints.copy(minWidth = width, maxWidth = width),
@@ -200,7 +209,8 @@ private fun MiniPlayerContent(
     onQueueClick: () -> Unit,
     gestureModifier: Modifier,
 ) {
-    if (com.ljyh.mei.ui.component.utils.rememberDeviceInfo().isLandscape) {
+    val accessoryLayout = LocalMiniPlayerAccessoryLayout.current
+    if (accessoryLayout == null && com.ljyh.mei.ui.component.utils.rememberDeviceInfo().isLandscape) {
         LandscapeMiniPlayer(
             modifier, backdrop, onClick, onMoreClick, onLyricsClick, onQueueClick,
             onCoverBoundsChanged,
@@ -214,6 +224,7 @@ private fun MiniPlayerContent(
     val verticalProgress = chromeMotion?.verticalProgress ?: compactProgress
     val contentProgress = chromeMotion?.contentProgress ?: compactProgress
     val chromeHint = LocalMiniPlayerChromeHint.current
+    val inline = accessoryLayout?.inline == true
     val sheetTransitioning by remember(sheet) {
         derivedStateOf { sheet?.isTransitioning == true }
     }
@@ -226,15 +237,24 @@ private fun MiniPlayerContent(
     var nextClickCount by remember { mutableIntStateOf(0) }
     val playPauseDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.player_play)
     val nextDescription = stringResource(R.string.player_next)
-    val showNextButton by remember(compactProgress) {
-        derivedStateOf { 1f - compactProgress.value.coerceIn(0f, 1f) > 0.001f }
+    val inlineNavigationProgress = accessoryLayout?.takeIf { it.inline }?.navigationProgress
+    val nextButtonVisibility = remember(compactProgress, inlineNavigationProgress) {
+        derivedStateOf {
+            inlineNavigationProgress?.value?.coerceIn(0f, 1f)
+                ?: (1f - compactProgress.value.coerceIn(0f, 1f))
+        }
+    }
+    val showNextButton by remember(nextButtonVisibility) {
+        derivedStateOf { nextButtonVisibility.value > 0.001f }
     }
     GlassSurface(
         modifier = modifier
             .fillMaxWidth()
             .compactMiniPlayerHeight(verticalProgress)
-            .compactMiniPlayerHorizontalPadding(horizontalProgress)
-            .miniPlayerChromeHint(chromeHint)
+            // The inline row scales around the same viewport center as both nav controls.
+            .miniPlayerChromeHint(chromeHint.takeIf { inline })
+            .miniPlayerHorizontalPadding(horizontalProgress, accessoryLayout)
+            .miniPlayerChromeHint(chromeHint.takeUnless { inline })
             .then(gestureModifier)
             .testTag("MeiloXMiniPlayerSurface")
             .onGloballyPositioned {
@@ -251,7 +271,7 @@ private fun MiniPlayerContent(
         cancelPressFeedback = sheetTransitioning,
         pressHighlight = remember(sheet) { { sheet?.collapsedPressHighlight } },
         morphProgress = contentProgress,
-        morphVerticalTravel = MiniPlayerInlineVerticalTravel,
+        morphVerticalTravel = if (accessoryLayout != null) 0.dp else MiniPlayerInlineVerticalTravel,
         style = GlassSurfaceStyle.Navigation,
         onClick = {
             sheet?.prepareTransition()
@@ -327,9 +347,9 @@ private fun MiniPlayerContent(
                     if (showNextButton) {
                         Box(
                             modifier = Modifier
-                                .compactNextButtonWidth(compactProgress)
+                                .nextButtonWidth(nextButtonVisibility)
                                 .graphicsLayer {
-                                    val nextVisibility = 1f - compactProgress.value.coerceIn(0f, 1f)
+                                    val nextVisibility = nextButtonVisibility.value
                                     alpha = nextVisibility
                                     val scale = 0.82f + 0.18f * nextVisibility
                                     scaleX = scale

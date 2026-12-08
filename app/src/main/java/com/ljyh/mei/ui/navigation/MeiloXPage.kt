@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
-import com.ljyh.mei.ui.component.utils.rememberDeviceInfo
 import com.ljyh.mei.R
 import io.github.neoruaa.glasmio.core.*
 import io.github.neoruaa.glasmio.glass.*
@@ -83,6 +82,11 @@ internal class MeiloXPageHeaders {
 
 internal val LocalMeiloXSearchTopPadding = compositionLocalOf { 0.dp }
 private val LocalMeiloXPageHeader = staticCompositionLocalOf<MeiloXPageHeader?> { null }
+internal val LocalMeiloXHeaderBottom = compositionLocalOf<Dp?> { null }
+
+@Composable
+private fun topTabsReplacePageTitle(): Boolean =
+    LocalGlasmioNavigationLayout.current == GlasmioNavigationLayout.TopTabs && !LocalGlasmioSidebarExpanded.current
 
 @Composable
 internal fun MeiloXBackIcon(contentDescription: String?) {
@@ -106,8 +110,11 @@ internal fun MeiloXNavigationScaffold(
             topBar = topBar,
             topBarPreferredWidth = topBarPreferredWidth,
             contentBackdrop = contentBackdrop,
-            content = content,
-        )
+        ) { padding ->
+            CompositionLocalProvider(LocalMeiloXHeaderBottom provides padding.calculateTopPadding()) {
+                content(padding)
+            }
+        }
     }
 }
 
@@ -123,6 +130,7 @@ private fun pageBottomPadding(): Dp {
 fun MeiloXStandalonePageScope(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalMeiloXPageHeader provides null,
+        LocalMeiloXHeaderBottom provides null,
         LocalMeiRoute provides null,
         LocalMeiloXSearchTopPadding provides 0.dp,
         LocalGlasmioSidebarExpanded provides false,
@@ -197,7 +205,7 @@ internal fun MeiloXPageEntry(
     ) {
         Box(Modifier.fillMaxSize().testTag("MeiloXPage:${key.route}")) {
             content()
-            if (!rememberDeviceInfo().isLandscape || LocalGlasmioSidebarExpanded.current) {
+            if (!topTabsReplacePageTitle()) {
                 GlasmioPageTitle(headerKey, Modifier.testTag("MeiloXPageTitle:${key.route}"))
             }
         }
@@ -285,14 +293,14 @@ fun MeiloXPinnedPage(
             onClick = navigateBack,
         ) { MeiloXBackIcon(null) })))
     }.orEmpty()
-    val isLandscape = rememberDeviceInfo().isLandscape
-    val hidesHeading = header != null && isLandscape && !LocalGlasmioSidebarExpanded.current
+    val usesTopTabs = LocalGlasmioNavigationLayout.current == GlasmioNavigationLayout.TopTabs
+    val hidesHeading = header != null && topTabsReplacePageTitle()
     val trailingActions = actions()
     val locatorHost = LocalPlaylistLocateHost.current
-    val locatorRegistration = if (isLandscape) {
+    val locatorRegistration = if (usesTopTabs) {
         locatorHost?.registrationFor(LocalPlaylistLocateOwner.current)
     } else null
-    val locatorAction = if (isLandscape && locatorRegistration?.shouldShow == true) {
+    val locatorAction = if (locatorRegistration?.shouldShow == true) {
             meiloxHeaderAction(
                 key = "playlist-locate",
                 contentDescription = stringResource(R.string.playlist_locate_current_track),
@@ -365,18 +373,17 @@ fun MeiloXPinnedPage(
         )
         return
     }
-    val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val padding = PaddingValues(
-        start = IosPageHorizontalPadding, top = status + 72.dp + LocalMeiloXSearchTopPadding.current,
-        end = IosPageHorizontalPadding, bottom = bottomPadding + 24.dp,
-    )
-    val contentPadding = remember(padding, actionSearch) {
-        object : PaddingValues by padding {
-            override fun calculateTopPadding(): Dp = padding.calculateTopPadding() +
-                56.dp * (actionSearch?.progress?.value ?: 0f)
+    val body: @Composable (Dp) -> Unit = { headerBottom ->
+        val padding = PaddingValues(
+            start = IosPageHorizontalPadding, top = headerBottom + LocalMeiloXSearchTopPadding.current,
+            end = IosPageHorizontalPadding, bottom = bottomPadding + 24.dp,
+        )
+        val contentPadding = remember(padding, actionSearch) {
+            object : PaddingValues by padding {
+                override fun calculateTopPadding(): Dp = padding.calculateTopPadding() +
+                    56.dp * (actionSearch?.progress?.value ?: 0f)
+            }
         }
-    }
-    val body: @Composable () -> Unit = {
         GlasmioPageBody(
             contentPadding = contentPadding,
             topBarBlurProgress = resolvedEdgeProvider,
@@ -392,12 +399,14 @@ fun MeiloXPinnedPage(
                 override val frame = mutableStateOf(GlasmioNavigationFrame(0, "standalone", "standalone"))
             }
         }
-        GlasmioNavigationScaffold(standaloneMotion, header = { spec }) {
-            body()
+        GlasmioNavigationScaffold(standaloneMotion, header = { spec }) { padding ->
+            body(padding.calculateTopPadding())
             GlasmioPageTitle("standalone")
         }
     } else {
-        body()
+        val headerBottom = LocalMeiloXHeaderBottom.current
+            ?: (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 72.dp)
+        body(headerBottom)
     }
 }
 
@@ -522,7 +531,7 @@ fun MeiloXPinnedListPage(
     content: LazyListScope.() -> Unit,
 ) {
     registerMeiloXNavigationViewport(listState)
-    val showTitle = showsLargeTitle && (!rememberDeviceInfo().isLandscape || LocalGlasmioSidebarExpanded.current)
+    val showTitle = showsLargeTitle && !topTabsReplacePageTitle()
     val collapseState = rememberMeiloXTitleCollapseState(
         listState, showTitle, collapseEnterBreakpoint, collapseExitBreakpoint, collapseAnimationSpec,
     )

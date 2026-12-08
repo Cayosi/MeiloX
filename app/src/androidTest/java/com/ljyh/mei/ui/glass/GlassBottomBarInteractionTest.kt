@@ -33,6 +33,9 @@ import io.github.neoruaa.glasmio.glass.rememberMorphingNavigationGlass
 import io.github.neoruaa.glasmio.glass.rememberNavigationInnerShadows
 import io.github.neoruaa.glasmio.icons.SfSymbol
 import io.github.neoruaa.glasmio.scaffold.GlasmioPinnedListPage
+import io.github.neoruaa.glasmio.scaffold.GlasmioAdaptiveNavigationScaffold
+import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationLayout
+import io.github.neoruaa.glasmio.scaffold.rememberGlasmioAdaptiveNavigationState
 import io.github.neoruaa.glasmio.ui.GlasmioNavigationBar
 import io.github.neoruaa.glasmio.ui.GlasmioTabItem
 
@@ -68,6 +71,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
@@ -131,6 +135,7 @@ import com.kyant.shapes.Capsule
 import com.ljyh.mei.ui.component.sheet.BottomSheet
 import io.github.neoruaa.glasmio.ui.GlasmioTabBar
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
+import com.ljyh.mei.ui.navigation.horizontalBottomBarDimensions
 import com.ljyh.mei.R
 import com.ljyh.mei.ui.component.player.LocalPlayerRoamingModeLabel
 import com.ljyh.mei.ui.component.player.component.applemusic.Title
@@ -198,6 +203,7 @@ class GlassBottomBarInteractionTest {
             assertEquals(bottom, output.getInsets(navigation))
             assertEquals(keyboard, output.getInsets(ime))
             assertSame(input, com.ljyh.mei.applyPageTopInsets(input, landscape = false))
+            assertSame(input, com.ljyh.mei.applyPageTopInsets(input, landscape = true, horizontalBottomBar = true))
         }
     }
 
@@ -216,8 +222,8 @@ class GlassBottomBarInteractionTest {
                 .setInsets(status, androidx.core.graphics.Insets.of(0, statusHeight, 0, 0))
                 .setInsets(caption, captionInsets)
                 .build()
-            for (landscape in listOf(false, true)) {
-                val output = com.ljyh.mei.applyPageTopInsets(floating, landscape)
+            for ((landscape, horizontalBottomBar) in listOf(false to false, true to false, true to true)) {
+                val output = com.ljyh.mei.applyPageTopInsets(floating, landscape, horizontalBottomBar)
                 assertEquals(captionInsets, output.getInsets(status))
                 assertEquals(captionInsets, output.getInsets(caption))
                 assertEquals(captionInsets, output.getInsets(status or caption))
@@ -292,27 +298,46 @@ class GlassBottomBarInteractionTest {
     }
 
     @Test
-    fun landscapeHidesPageHeadingsAndPortraitRestoresThem() {
-        val landscape = mutableStateOf(true)
+    fun topTabsHidePageHeadingsAndShortLandscapeSharesBottomBarMargins() {
+        val heightDp = mutableStateOf(600)
+        var shortLandscapeMargin = 16.dp
+        val heading = hasText("Page heading") and hasAnyAncestor(hasScrollToNodeAction())
         compose.setContent {
             val configuration = Configuration(LocalConfiguration.current).apply {
-                screenWidthDp = if (landscape.value) 1000 else 600
-                screenHeightDp = if (landscape.value) 600 else 1000
+                screenWidthDp = if (heightDp.value <= 600) 1000 else 600
+                screenHeightDp = heightDp.value
             }
             CompositionLocalProvider(
                 LocalConfiguration provides configuration,
+                LocalLayoutDirection provides LayoutDirection.Ltr,
                 LocalGlassAppearance provides glassAppearance.value,
                 LocalGlassColors provides defaultGlassColors(false),
             ) {
-                MeiloXPinnedListPage("Page heading", onNavigateBack = {}) {
-                    item { androidx.compose.material3.Text("Page content") }
+                val horizontalBar = horizontalBottomBarDimensions()
+                SideEffect { shortLandscapeMargin = horizontalBar?.sideMargin ?: 16.dp }
+                GlasmioAdaptiveNavigationScaffold(
+                    state = rememberGlasmioAdaptiveNavigationState(),
+                    sidebar = {},
+                    layout = if (heightDp.value == 600) GlasmioNavigationLayout.TopTabs else GlasmioNavigationLayout.BottomBar,
+                ) {
+                    MeiloXPinnedListPage("Page heading", onNavigateBack = {}, navigateBackContentDescription = "Page back") {
+                        item { androidx.compose.material3.Text("Page content") }
+                    }
                 }
             }
         }
-        compose.onNodeWithText("Page heading").assertDoesNotExist()
+        val back = compose.onNodeWithContentDescription("Page back")
+        val density = compose.density.density
+        compose.onNode(heading).assertDoesNotExist()
         compose.onNodeWithText("Page content").assertIsDisplayed()
-        compose.runOnIdle { landscape.value = false }
-        compose.onNode(hasText("Page heading") and hasAnyAncestor(hasScrollToNodeAction())).assertIsDisplayed()
+        assertEquals(16f * density, back.fetchSemanticsNode().boundsInRoot.left, density)
+        compose.runOnIdle { heightDp.value = 400 }
+        compose.onNode(heading).assertIsDisplayed()
+        val margin = compose.runOnIdle { shortLandscapeMargin }
+        assertEquals(margin.value * density, back.fetchSemanticsNode().boundsInRoot.left, density)
+        compose.runOnIdle { heightDp.value = 1000 }
+        compose.onNode(heading).assertIsDisplayed()
+        assertEquals(16f * density, back.fetchSemanticsNode().boundsInRoot.left, density)
     }
 
     @Test

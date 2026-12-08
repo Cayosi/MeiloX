@@ -792,6 +792,7 @@ fun BottomSheet(
 ) {
     val layers = checkNotNull(LocalPlayerSheet.current)
     val landscape = com.ljyh.mei.ui.component.utils.rememberDeviceInfo().isLandscape
+    val usesLandscapeMiniPlayer = landscape && LocalMiniPlayerAccessoryLayout.current == null
     val active by remember(layers) { derivedStateOf { layers.isTransitioning } }
     val expanded by remember(layers) { derivedStateOf { state.isExpanded && !layers.isTransitioning } }
     val collapsed by remember(state) { derivedStateOf { state.isCollapsed } }
@@ -920,7 +921,7 @@ fun BottomSheet(
                 ),
             ) {
                 val p = layers.motionProgress
-                val trailingAnchorsRight = if (landscape) layers.trailingAnchorsRight() else false
+                val trailingAnchorsRight = usesLandscapeMiniPlayer && layers.trailingAnchorsRight()
                 val globalBounds = layers.containerBounds
                 val bounds = globalBounds.translate(-layers.hostBounds.topLeft)
                 // This snapshot contains inset controls, not the visible shell. The shell
@@ -938,7 +939,7 @@ fun BottomSheet(
                             scale(layers.miniScaleX, layers.miniScaleY, Offset.Zero)
                         }) { drawLayer(layers.miniContent) }
                     }
-                    if (landscape && miniAlpha > 0f && layers.miniTrailingContent.size.width > 0) {
+                    if (usesLandscapeMiniPlayer && miniAlpha > 0f && layers.miniTrailingContent.size.width > 0) {
                         layers.miniTrailingContent.alpha = miniAlpha
                         val source = layers.sourceMiniTrailing
                         val origin = playerMiniTrailingOrigin(

@@ -1,9 +1,9 @@
 # Glasmio integration
 
-MeiloX uses [Glasmio `c2d5a7b`](https://github.com/NEORUAA/Glasmio/commit/c2d5a7b526edf266887aa3ff269f9fc1861a9e15)
+MeiloX uses [Glasmio `0bffc60`](https://github.com/NEORUAA/Glasmio/commit/0bffc60d9bc5cae0d3ece5b289580615c29bba49)
 for the source build. Check out that revision in `../Glasmio` or set
 `glasmio.sourceDir` to a separate copy. The source build applies the MeiloX
-menu patch to its generated copy of Glasmio.
+menu, horizontal toolbar, and inline accessory patches to its generated copy of Glasmio.
 Its loading indicators use the steady rotation from pull-to-refresh, exposed by
 `GlasmioProgressIndicator` in [Glasmio `58b9221`](https://github.com/NEORUAA/Glasmio/commit/58b92215a9188a281c6b248cc9fadd0b55ccb5e9).
 Recording, materials and effects use Glasmio's renderer and public API under
@@ -31,8 +31,15 @@ Portrait detail pages keep the bottom tab bar. The temporary playlist locate
 button floats above the MiniPlayer without displacing the navigation. Search
 screens and pages with a comment or conversation composer use their own bottom
 controls. Page content reserves space for the controls it presents.
+The bottom bar, MiniPlayer and bottom search share a 20 dp baseline, increased
+as needed by the navigation or cutout inset. Search also clears the IME.
 
-Landscape navigation uses `GlasmioTabBar` in the measured shared top-bar slot.
+In the source build, landscape windows shorter than 600 dp use Glasmio's 44 dp
+horizontal bottom bar. The shared and standalone page toolbars use the same
+36 dp side margins. With the status bar hidden, the top inset is at least 12 dp,
+with larger cutout and caption insets taking precedence. Toolbar menus open
+8 dp inward from the corresponding edge of the laid-out button. Taller
+landscape windows use `GlasmioTabBar` in the measured shared top-bar slot.
 `GlasmioAdaptiveNavigationScaffold` owns the top-tabs/sidebar transition and
 preserves the chosen sidebar state through rotation. The sidebar provides the
 app's main destinations, search, and library routes; the local landscape tab-bar
@@ -72,14 +79,19 @@ MusicApplication binary. The geometry and motion below come from UIKit 27's phon
 floating accessory path. MeloX's Swift `tabViewBottomAccessory` caller supplies the
 content reference; its values are not presented as recovered Apple Music constants.
 
-The regular accessory is 44 dp high and sits 8 dp above the navigation. The
+In portrait, the regular accessory is 44 dp high and sits 8 dp above the navigation. The
 44 dp inline accessory shares the center line of the compact navigation and
 auxiliary materials, with 14 dp gaps to their visible edges. MeiloX retains its
 existing artwork, text, buttons and content layout; the migration changes the
 outer accessory shell and its motion. The Swift MeloX caller remains a reference
 for the system accessory API, rather than replacing MeiloX's content styling.
 
-The accessory has separate horizontal and vertical presentation channels:
+Short landscape windows use the 44 dp portrait MiniPlayer on the same row as
+the bottom navigation. The player fills the space between the leading tabs and
+trailing Search control, keeping a 14 dp gap to each. It widens as the leading
+surface shrinks and follows the same navigation progress on the way back.
+
+The portrait accessory has separate horizontal and vertical presentation channels:
 
 | Transition | Intermediate frame | Intermediate spring | Final spring |
 | --- | --- | --- | --- |

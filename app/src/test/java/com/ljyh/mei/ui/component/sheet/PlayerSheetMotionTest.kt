@@ -7,7 +7,10 @@ import io.github.neoruaa.glasmio.scaffold.expandedAnchor
 import io.github.neoruaa.glasmio.ui.CompactBottomControlSize
 
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.constants.MiniPlayerHeight
 import com.ljyh.mei.constants.MiniPlayerInlineHeight
@@ -39,6 +42,30 @@ class PlayerSheetMotionTest {
 
         assertEquals(CompactBottomControlSize, MiniPlayerInlineHeight)
         assertEquals(sideTop, inlineTop)
+    }
+
+    @Test fun horizontalAccessoryKeepsItsGapsAsTheMainBarShrinks() {
+        val tabWidth = mutableIntStateOf(320)
+        val progress = mutableFloatStateOf(0f)
+        val layout = MiniPlayerAccessoryLayout(44.dp, 36.dp, true, tabWidth, progress)
+        val density = Density(1f)
+        val viewportWidth = 760
+        val trailingEdge = viewportWidth - 36 - 44
+
+        val frameWidths = listOf(0f to 320, .5f to 182, 1f to 44)
+        for ((fraction, visibleTabWidth) in frameWidths + frameWidths.reversed()) {
+            progress.floatValue = fraction
+            val (start, end) = layout.horizontalInsets(density, viewportWidth)
+            assertEquals(14, start - 36 - visibleTabWidth)
+            assertEquals(14, trailingEdge - (viewportWidth - end))
+        }
+        progress.floatValue = 1f
+        val (start, end) = layout.horizontalInsets(density, viewportWidth)
+        assertEquals(572, viewportWidth - start - end)
+
+        tabWidth.intValue = 0
+        assertEquals(viewportWidth to 0, layout.horizontalInsets(density, viewportWidth))
+        assertEquals(36 to 36, layout.copy(inline = false).horizontalInsets(density, viewportWidth))
     }
 
     @Test fun coverSwipeMustStartInsideAnEnabledVisibleArtworkViewport() {
