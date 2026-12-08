@@ -3,7 +3,7 @@
 MeiloX uses [Glasmio `0bffc60`](https://github.com/NEORUAA/Glasmio/commit/0bffc60d9bc5cae0d3ece5b289580615c29bba49)
 for the source build. Check out that revision in `../Glasmio` or set
 `glasmio.sourceDir` to a separate copy. The source build applies the MeiloX
-menu, horizontal toolbar, and inline accessory patches to its generated copy of Glasmio.
+menu, settings switch, horizontal toolbar, and inline accessory patches to its generated copy of Glasmio.
 Its loading indicators use the steady rotation from pull-to-refresh, exposed by
 `GlasmioProgressIndicator` in [Glasmio `58b9221`](https://github.com/NEORUAA/Glasmio/commit/58b92215a9188a281c6b248cc9fadd0b55ccb5e9).
 Recording, materials and effects use Glasmio's renderer and public API under
@@ -132,8 +132,9 @@ changing that effective policy recreates the Activity's material layers. Unsuppo
 displays retain SDR output. Sheet content controls and their menus use a sheet-owned
 sampling source. Buttons retain the sheet toolbar's regular navigation material and interaction physics.
 
-Application switches use `MeiloXSwitch` to retain the current theme accent, with
-explicit tint overrides still supported. Settings' custom grouped rows use
+Grouped switches in Appearance, Playback, and Lyrics use `GlasmioSwitchPreference`
+in the source build. Only the switch handles taps, and its checked tint follows
+the current theme accent. Standalone switches use `MeiloXSwitch`. Custom grouped rows use
 `SettingsGroupedList` and `SettingsCard`, which apply Glasmio's edge-aware separator
 modifier instead of treating a standalone card as a grouped row.
 Standard disclosure rows use `GlasmioListRow`; media rows retain their artwork layout

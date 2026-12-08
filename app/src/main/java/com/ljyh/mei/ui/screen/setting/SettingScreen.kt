@@ -35,12 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.R
 import com.ljyh.mei.ui.component.AccountNameWithMembership
-import com.ljyh.mei.ui.component.MeiloXSwitch
 import com.ljyh.mei.ui.component.globalProfileHeaderAction
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioCard
@@ -223,43 +220,6 @@ internal fun SettingsCard(
             LocalGlassContentColor provides colors.content,
         ) {
             content()
-        }
-    }
-}
-
-@Composable
-internal fun SettingsToggleRow(
-    title: String,
-    symbol: String?,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    description: String? = null,
-    enabled: Boolean = true,
-    toggleModifier: Modifier = Modifier,
-    rowClickable: Boolean = true,
-) {
-    SettingsCard(
-        modifier = Modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
-        onClick = if (enabled && rowClickable) ({ onCheckedChange(!checked) }) else null,
-    ) {
-        Row(
-            Modifier.fillMaxWidth()
-                .alpha(if (enabled) 1f else 0.38f)
-                .padding(horizontal = 14.dp, vertical = if (symbol == null) 12.dp else 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (symbol != null) SfIcon(symbol, contentDescription = null)
-            Column(Modifier.weight(1f).padding(horizontal = if (symbol == null) 0.dp else 14.dp)) {
-                Text(title)
-                if (description != null) {
-                    Text(
-                        description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            MeiloXSwitch(checked, onCheckedChange, modifier = toggleModifier, enabled = enabled)
         }
     }
 }

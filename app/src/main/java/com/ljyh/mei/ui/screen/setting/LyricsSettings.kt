@@ -212,7 +212,6 @@ private fun LyricsToggleRow(
     checked = checked,
     onCheckedChange = onCheckedChange,
     toggleModifier = toggleModifier,
-    rowClickable = false,
 )
 
 @Composable
