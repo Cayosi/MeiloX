@@ -9,14 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarScrollBehavior
 import android.net.Uri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.runtime.collectAsState
@@ -30,19 +30,25 @@ import com.ljyh.mei.ui.component.sourceProfileClick
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.R
 import com.ljyh.mei.ui.component.AccountNameWithMembership
+import com.ljyh.mei.ui.component.MeiloXSwitch
 import com.ljyh.mei.ui.component.globalProfileHeaderAction
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioCard
 import io.github.neoruaa.glasmio.ui.glasmioGroupedListSeparator
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioPopUpButton
+import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.core.LocalGlassContentColor
@@ -56,11 +62,8 @@ import androidx.compose.ui.draw.alpha
 
 private val LocalSettingsGroup = staticCompositionLocalOf { false }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingScreen(
-    @Suppress("UNUSED_PARAMETER") scrollBehavior: TopAppBarScrollBehavior,
-) {
+fun SettingScreen() {
     val navController = LocalNavController.current
     val profileViewModel: SourceProfileViewModel = hiltViewModel(LocalActivity.current as ComponentActivity)
     val profile by profileViewModel.state.collectAsState()
@@ -97,7 +100,7 @@ fun SettingScreen(
                 SettingsEntry(stringResource(R.string.settings_playback), "waveform") { Screen.PlaySettings.navigate(navController) }
                 SettingsEntry(stringResource(R.string.lyrics_settings), "quote.bubble") { Screen.LyricsSettings.navigate(navController) }
                 SettingsEntry(stringResource(R.string.settings_downloads), "arrow.down.circle") { Screen.DownloadSettings.navigate(navController) }
-                SettingsEntry(stringResource(R.string.storage_management), "internaldrive.fill") { Screen.StorageManagement.navigate(navController) }
+                SettingsEntry(stringResource(R.string.storage_management), "internaldrive") { Screen.StorageManagement.navigate(navController) }
             }
         }
         val extensionScreens = listOf(
@@ -220,6 +223,72 @@ internal fun SettingsCard(
             LocalGlassContentColor provides colors.content,
         ) {
             content()
+        }
+    }
+}
+
+@Composable
+internal fun SettingsToggleRow(
+    title: String,
+    symbol: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    description: String? = null,
+    enabled: Boolean = true,
+    toggleModifier: Modifier = Modifier,
+    rowClickable: Boolean = true,
+) {
+    SettingsCard(
+        modifier = Modifier.fillMaxWidth().semantics { if (!enabled) disabled() },
+        onClick = if (enabled && rowClickable) ({ onCheckedChange(!checked) }) else null,
+    ) {
+        Row(
+            Modifier.fillMaxWidth()
+                .alpha(if (enabled) 1f else 0.38f)
+                .padding(horizontal = 14.dp, vertical = if (symbol == null) 12.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (symbol != null) SfIcon(symbol, contentDescription = null)
+            Column(Modifier.weight(1f).padding(horizontal = if (symbol == null) 0.dp else 14.dp)) {
+                Text(title)
+                if (description != null) {
+                    Text(
+                        description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            MeiloXSwitch(checked, onCheckedChange, modifier = toggleModifier, enabled = enabled)
+        }
+    }
+}
+
+@Composable
+internal fun <T> SettingsChoice(
+    titleRes: Int,
+    systemName: String,
+    selected: T,
+    values: List<T>,
+    valueLabel: @Composable (T) -> String,
+    onSelected: (T) -> Unit,
+    enabled: Boolean = true,
+) {
+    SettingsCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .alpha(if (enabled) 1f else 0.38f).padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SfIcon(systemName, null)
+            Text(stringResource(titleRes), modifier = Modifier.weight(1f).padding(horizontal = 13.dp, vertical = 14.dp))
+            GlasmioPopUpButton(
+                selected = selected,
+                items = values,
+                onSelected = onSelected,
+                label = valueLabel,
+                enabled = enabled,
+            )
         }
     }
 }

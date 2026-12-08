@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -61,7 +58,6 @@ import com.ljyh.mei.ui.component.player.openFloatingLyricsPermissionSettings
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioSlider
-import com.ljyh.mei.ui.component.MeiloXSwitch
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
@@ -77,11 +73,8 @@ import com.ljyh.mei.utils.rememberEnumPreference
 import com.ljyh.mei.utils.rememberPreference
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlaySetting(
-    @Suppress("UNUSED_PARAMETER") scrollBehavior: TopAppBarScrollBehavior,
-) {
+fun PlaySetting() {
     val context = LocalContext.current
     val navController = LocalNavController.current
     val playerConnection = LocalPlayerConnection.current
@@ -146,23 +139,23 @@ fun PlaySetting(
                     enabled = !usbBitPerfect,
                     onClick = { Screen.EqualizerSettings.navigate(navController) },
                 )
-                ToggleRow(stringResource(R.string.loop_playback), "arrow.trianglehead.2.clockwise.rotate.90", loopPlayback, onLoopPlaybackChange)
-                ToggleRow(
+                SettingsToggleRow(stringResource(R.string.loop_playback), "arrow.trianglehead.2.clockwise.rotate.90", loopPlayback, onLoopPlaybackChange)
+                SettingsToggleRow(
                     stringResource(R.string.allow_concurrent_playback), "waveform",
                     allowConcurrentPlayback, onAllowConcurrentPlaybackChange,
                 )
-                ToggleRow(
+                SettingsToggleRow(
                     stringResource(R.string.cloud_shuffle), "shuffle", cloudShuffle, onCloudShuffleChange,
                     description = stringResource(R.string.cloud_shuffle_description),
                 )
-                ToggleRow(stringResource(R.string.skip_unavailable), "waveform.slash", noAudioSource, onNoAudioSourceChange)
-                ToggleRow(stringResource(R.string.previous_behavior), "backward.fill", previousPlayback, onPreviousPlaybackChange)
-                ToggleRow(
+                SettingsToggleRow(stringResource(R.string.skip_unavailable), "waveform.slash", noAudioSource, onNoAudioSourceChange)
+                SettingsToggleRow(stringResource(R.string.previous_behavior), "backward.fill", previousPlayback, onPreviousPlaybackChange)
+                SettingsToggleRow(
                     stringResource(R.string.restore_playback_position), "arrow.counterclockwise",
                     restorePlaybackPosition, onRestorePlaybackPositionChange,
                     description = stringResource(R.string.restore_playback_position_description),
                 )
-                ToggleRow(
+                SettingsToggleRow(
                     stringResource(R.string.restore_playback_state), "play.fill",
                     restorePlaybackState, onRestorePlaybackStateChange,
                     description = stringResource(R.string.restore_playback_state_description),
@@ -252,7 +245,7 @@ fun PlaySetting(
         }
         item {
             SettingsGroup(stringResource(R.string.automix)) {
-                ToggleRow(
+                SettingsToggleRow(
                     stringResource(R.string.automix_enabled), "waveform.path", autoMixEnabled, onAutoMixEnabledChange,
                     enabled = !usbBitPerfect,
                 )
@@ -293,7 +286,7 @@ fun PlaySetting(
                         selected = tailCutBars, onSelected = onTailCutBarsChange,
                         modifier = Modifier.fillMaxWidth().padding(10.dp),
                     )
-                    ToggleRow(stringResource(R.string.tempo_matching), "waveform.path", tempoMatching, onTempoMatchingChange)
+                    SettingsToggleRow(stringResource(R.string.tempo_matching), "waveform.path", tempoMatching, onTempoMatchingChange)
                     if (tempoMatching) SliderRow(
                         title = stringResource(R.string.maximum_tempo_adjustment, maximumTempo.roundToInt()),
                         value = maximumTempo,
@@ -332,36 +325,6 @@ fun PlaySetting(
 @Composable
 private fun SettingsHeading(title: String) {
     Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
-}
-
-@Composable
-private fun ToggleRow(
-    title: String,
-    symbol: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    description: String? = null,
-    enabled: Boolean = true,
-) {
-    SettingsCard(
-        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.38f),
-        onClick = if (enabled) { { onCheckedChange(!checked) } } else null,
-    ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            SfIcon(symbol, contentDescription = null)
-            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                Text(title)
-                if (description != null) {
-                    Text(
-                        description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            MeiloXSwitch(checked, onCheckedChange, enabled = enabled)
-        }
-    }
 }
 
 @Composable

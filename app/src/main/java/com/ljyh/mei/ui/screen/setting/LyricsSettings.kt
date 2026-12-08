@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.R
-import com.ljyh.mei.constants.LyricAutoFollowEnabledKey
 import com.ljyh.mei.constants.SystemLyricsEnabledKey
 import com.ljyh.mei.constants.BluetoothLyricsEnabledKey
 import com.ljyh.mei.constants.FlymeStatusBarLyricsEnabledKey
@@ -39,11 +38,9 @@ import com.ljyh.mei.constants.LyricTranslationEnabledKey
 import com.ljyh.mei.constants.FloatingLyricsTranslationKey
 import com.ljyh.mei.constants.FloatingLyricsNextLineKey
 import com.ljyh.mei.constants.FloatingLyricsFontScaleKey
-import com.ljyh.mei.ui.component.MeiloXSwitch
 import io.github.neoruaa.glasmio.ui.GlasmioSlider
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
 import io.github.neoruaa.glasmio.icons.SfIcon
-import io.github.neoruaa.glasmio.icons.SfSymbol
 import com.ljyh.mei.ui.local.LocalNavController
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
@@ -51,6 +48,16 @@ import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.utils.rememberPreference
 import com.ljyh.mei.utils.FlymeSystem
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
+import com.ljyh.mei.constants.AccompanimentLyricTextSizeKey
+import com.ljyh.mei.constants.LyricTextSize
+import com.ljyh.mei.constants.NormalLyricTextSizeKey
+import com.ljyh.mei.constants.NormalLyricTextWeightKey
+import com.ljyh.mei.constants.TranslationLyricTextWeightKey
+import com.ljyh.mei.utils.rememberEnumPreference
+import io.github.neoruaa.glasmio.core.IosTypography
+import kotlin.math.roundToInt
 
 @Composable
 fun LyricsSettings() {
@@ -58,10 +65,13 @@ fun LyricsSettings() {
     val insets = LocalPlayerAwareWindowInsets.current.asPaddingValues()
     val (translation, onTranslation) = rememberPreference(LyricTranslationEnabledKey, true)
     val (romanization, onRomanization) = rememberPreference(LyricRomanizationEnabledKey, true)
+    val (primarySize, setPrimarySize) = rememberEnumPreference(NormalLyricTextSizeKey, LyricTextSize.Size28)
+    val (primaryWeight, setPrimaryWeight) = rememberPreference(NormalLyricTextWeightKey, 700)
+    val (secondarySize, setSecondarySize) = rememberEnumPreference(AccompanimentLyricTextSizeKey, LyricTextSize.Size18)
+    val (secondaryWeight, setSecondaryWeight) = rememberPreference(TranslationLyricTextWeightKey, 700)
     val (glow, onGlow) = rememberPreference(LyricGlowEnabledKey, true)
     val (lift, onLift) = rememberPreference(LyricLiftEnabledKey, true)
     val (longTone, onLongTone) = rememberPreference(LyricLongToneEnabledKey, true)
-    val (autoFollow, onAutoFollow) = rememberPreference(LyricAutoFollowEnabledKey, true)
     val (systemLyrics, onSystemLyrics) = rememberPreference(SystemLyricsEnabledKey, true)
     val (bluetoothLyrics, onBluetoothLyrics) = rememberPreference(BluetoothLyricsEnabledKey, false)
     val (flymeLyrics, onFlymeLyrics) = rememberPreference(FlymeStatusBarLyricsEnabledKey, false)
@@ -83,11 +93,18 @@ fun LyricsSettings() {
             }
         }
         item {
+            SettingsGroup(stringResource(R.string.appearance_lyrics)) {
+                LyricWeight(R.string.appearance_primary_weight, primaryWeight, setPrimaryWeight)
+                LyricSize(R.string.appearance_primary_size, primarySize, 16..48, setPrimarySize)
+                LyricWeight(R.string.appearance_secondary_weight, secondaryWeight, setSecondaryWeight)
+                LyricSize(R.string.appearance_secondary_size, secondarySize, 16..36, setSecondarySize)
+            }
+        }
+        item {
             SettingsGroup(stringResource(R.string.lyrics_animation)) {
                 LyricsToggleRow(stringResource(R.string.lyrics_glow), glow, onGlow)
                 LyricsToggleRow(stringResource(R.string.lyrics_lift), lift, onLift)
                 LyricsToggleRow(stringResource(R.string.lyrics_long_tone), longTone, onLongTone)
-                LyricsToggleRow(stringResource(R.string.lyrics_auto_follow), autoFollow, onAutoFollow)
             }
         }
         item {
@@ -189,14 +206,52 @@ private fun LyricsToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     toggleModifier: Modifier = Modifier,
+) = SettingsToggleRow(
+    title = title,
+    symbol = null,
+    checked = checked,
+    onCheckedChange = onCheckedChange,
+    toggleModifier = toggleModifier,
+    rowClickable = false,
+)
+
+@Composable
+private fun LyricWeight(titleRes: Int, weight: Int, setWeight: (Int) -> Unit) {
+    SettingsChoice(titleRes, "bold", weight, (100..900 step 100).toList(), { it.toString() }, setWeight)
+}
+
+@Composable
+private fun LyricSize(
+    titleRes: Int,
+    savedSize: LyricTextSize,
+    range: IntRange,
+    setSize: (LyricTextSize) -> Unit,
 ) {
+    val size = savedSize.text.coerceIn(range)
+    var draftSize by remember { mutableStateOf<Int?>(null) }
+    val displayedSize = draftSize ?: size
+    val title = stringResource(titleRes)
+    val valueLabel = "$displayedSize sp"
     SettingsCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(title, modifier = Modifier.weight(1f))
-            MeiloXSwitch(checked, onCheckedChange, modifier = toggleModifier)
+        Column(Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SfIcon("textformat.size", null)
+                Text(title, Modifier.weight(1f).padding(horizontal = 13.dp))
+                Text(valueLabel, style = IosTypography.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            GlasmioSlider(
+                value = displayedSize.toFloat(),
+                onValueChange = { draftSize = it.roundToInt().coerceIn(range) },
+                onValueChangeFinished = {
+                    val selectedSize = draftSize ?: size
+                    setSize(LyricTextSize.entries.first { it.text == selectedSize })
+                },
+                valueRange = range.first.toFloat()..range.last.toFloat(),
+                modifier = Modifier.padding(horizontal = 10.dp).semantics {
+                    contentDescription = title
+                    stateDescription = valueLabel
+                },
+            )
         }
     }
 }

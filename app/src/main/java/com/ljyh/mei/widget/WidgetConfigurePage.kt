@@ -29,6 +29,8 @@ import com.ljyh.mei.constants.DefaultAccentColorArgb
 import com.ljyh.mei.constants.HorizontalSafeAreaEnabledKey
 import com.ljyh.mei.constants.LiquidGlassEnabledKey
 import com.ljyh.mei.constants.ReduceTransparencyKey
+import com.ljyh.mei.constants.ThemeColorMode
+import com.ljyh.mei.constants.ThemeColorModeKey
 import com.ljyh.mei.ui.theme.MusicTheme
 import com.ljyh.mei.utils.rememberEnumPreference
 import com.ljyh.mei.utils.rememberPreference
@@ -62,8 +64,13 @@ internal fun ComponentActivity.WidgetConfigurePage(
         AppAppearance.Dark -> true
     }
     val accentArgb by rememberPreference(AccentColorKey, DefaultAccentColorArgb)
-    val accent = if (dark && accentArgb == DefaultAccentColorArgb) Color(0xFFFF4245)
-        else Color(accentArgb.toInt())
+    val colorMode by rememberEnumPreference(ThemeColorModeKey, ThemeColorMode.Default)
+    val defaultAccent = if (dark) Color(0xFFFF4245) else Color(DefaultAccentColorArgb.toInt())
+    val accent = when (colorMode) {
+        ThemeColorMode.Default -> defaultAccent
+        ThemeColorMode.Artwork -> if (accentArgb == DefaultAccentColorArgb) defaultAccent else Color(accentArgb.toInt())
+        ThemeColorMode.Custom -> Color(accentArgb.toInt())
+    }
     val liquidGlass by rememberPreference(LiquidGlassEnabledKey, true)
     val reduceTransparency by rememberPreference(ReduceTransparencyKey, false)
     val horizontalSafeArea by rememberPreference(HorizontalSafeAreaEnabledKey, true)

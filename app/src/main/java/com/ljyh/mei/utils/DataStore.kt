@@ -11,12 +11,19 @@ import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.ljyh.mei.constants.AccompanimentLyricTextBoldKey
+import com.ljyh.mei.constants.AccentColorKey
+import com.ljyh.mei.constants.DefaultAccentColorArgb
+import com.ljyh.mei.constants.MeshAnimationMode
+import com.ljyh.mei.constants.MeshAnimationModeKey
 import com.ljyh.mei.constants.NormalLyricTextBoldKey
 import com.ljyh.mei.constants.NormalLyricTextWeightKey
 import com.ljyh.mei.constants.TranslationLyricTextWeightKey
+import com.ljyh.mei.constants.ThemeColorMode
+import com.ljyh.mei.constants.ThemeColorModeKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -28,7 +35,7 @@ import kotlin.properties.ReadOnlyProperty
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
-    produceMigrations = { listOf(LyricWeightMigration) },
+    produceMigrations = { listOf(LyricWeightMigration, ThemeColorMigration, MeshAnimationModeMigration) },
 )
 
 internal object LyricWeightMigration : DataMigration<Preferences> {
@@ -45,6 +52,51 @@ internal object LyricWeightMigration : DataMigration<Preferences> {
             if (weight !in this) this[weight] = if (bold) 700 else 400
             remove(old)
         }
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+internal object ThemeColorMigration : DataMigration<Preferences> {
+    private val legacyDynamicThemeKey = booleanPreferencesKey("dynamicTheme")
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        legacyDynamicThemeKey in currentData ||
+            (ThemeColorModeKey !in currentData && AccentColorKey in currentData)
+
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
+        if (ThemeColorModeKey !in this) {
+            val customAccent = this[AccentColorKey]?.takeUnless { it == DefaultAccentColorArgb }
+            this[ThemeColorModeKey] = when {
+                this[legacyDynamicThemeKey] == true -> ThemeColorMode.Artwork
+                customAccent != null -> ThemeColorMode.Custom
+                else -> ThemeColorMode.Default
+            }.name
+            if (customAccent == null) remove(AccentColorKey)
+        }
+        remove(legacyDynamicThemeKey)
+    }
+
+    override suspend fun cleanUp() = Unit
+}
+
+internal object MeshAnimationModeMigration : DataMigration<Preferences> {
+    private val legacyStaticModeKey = booleanPreferencesKey("meshStaticMode")
+    private val legacyPlayingKey = booleanPreferencesKey("meshPlaying")
+
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        legacyStaticModeKey in currentData || legacyPlayingKey in currentData
+
+    override suspend fun migrate(currentData: Preferences): Preferences = currentData.toMutablePreferences().apply {
+        if (MeshAnimationModeKey !in this) {
+            this[MeshAnimationModeKey] = when {
+                this[legacyStaticModeKey] == true -> MeshAnimationMode.Static
+                this[legacyPlayingKey] == false -> MeshAnimationMode.Always
+                else -> MeshAnimationMode.FollowPlayback
+            }.name
+        }
+        remove(legacyStaticModeKey)
+        remove(legacyPlayingKey)
     }
 
     override suspend fun cleanUp() = Unit

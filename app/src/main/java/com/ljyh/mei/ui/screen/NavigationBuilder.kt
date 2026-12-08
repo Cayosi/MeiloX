@@ -225,11 +225,11 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(Screen.Setting.route) {
-        SettingScreen(scrollBehavior)
+        SettingScreen()
     }
 
     composable(Screen.AppearanceSettings.route) {
-        AppearanceSettings(scrollBehavior)
+        AppearanceSettings()
     }
 
     composable(Screen.GeneralSettings.route) {
@@ -245,17 +245,17 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(Screen.ContentSettings.route) {
-        ContentsSetting(scrollBehavior)
+        ContentsSetting()
     }
     composable(Screen.PlaySettings.route){
-        PlaySetting(scrollBehavior)
+        PlaySetting()
     }
     composable(Screen.EqualizerSettings.route) {
         EqualizerSettings()
     }
 
     composable(Screen.DownloadSettings.route) {
-        DownloadSetting(scrollBehavior)
+        DownloadSetting()
     }
 
     composable(Screen.StorageManagement.route) {
@@ -307,7 +307,7 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(Screen.DownloadManage.route) {
-        DownloadManageScreen(scrollBehavior)
+        DownloadManageScreen()
     }
 
     composable(Screen.LocalMusic.route) {
@@ -518,15 +518,15 @@ fun navigationEntry(
         }
         path == Screen.ListeningStats.route -> ListeningStatsScreen()
         path == Screen.Test.route -> Test()
-        path == Screen.Setting.route -> SettingScreen(scrollBehavior)
-        path == Screen.AppearanceSettings.route -> AppearanceSettings(scrollBehavior)
+        path == Screen.Setting.route -> SettingScreen()
+        path == Screen.AppearanceSettings.route -> AppearanceSettings()
         path == Screen.GeneralSettings.route -> GeneralSettings()
         path == Screen.LocalMcpSettings.route -> LocalMcpSettings()
         path == Screen.LyricsSettings.route -> LyricsSettings()
-        path == Screen.ContentSettings.route -> ContentsSetting(scrollBehavior)
-        path == Screen.PlaySettings.route -> PlaySetting(scrollBehavior)
+        path == Screen.ContentSettings.route -> ContentsSetting()
+        path == Screen.PlaySettings.route -> PlaySetting()
         path == Screen.EqualizerSettings.route -> EqualizerSettings()
-        path == Screen.DownloadSettings.route -> DownloadSetting(scrollBehavior)
+        path == Screen.DownloadSettings.route -> DownloadSetting()
         path == Screen.StorageManagement.route -> StorageManagementScreen()
         path == Screen.SourceManagement.route -> com.ljyh.mei.ui.screen.source.SourceManagementScreen()
         path == Screen.SourceMarket.route -> com.ljyh.mei.ui.screen.source.SourceManagementScreen(market = true)
@@ -558,10 +558,7 @@ fun navigationEntry(
             val ref = TrackRefCodec.decode(android.net.Uri.decode(path.substringAfter("${Screen.SourcePlaylistPicker.route}/")))
             if (ref != null) SourcePlaylistPickerScreen(ref) else MissingSourceContentPage()
         }
-        path == Screen.DownloadManage.route -> DownloadManageScreen(
-            scrollBehavior = scrollBehavior,
-            isNavigationTab = isNavigationTab,
-        )
+        path == Screen.DownloadManage.route -> DownloadManageScreen(isNavigationTab = isNavigationTab)
         path == Screen.LocalMusic.route -> LocalMusicScreen(scrollBehavior)
         path == Screen.EveryDay.route -> EveryDay()
         path == Screen.About.route -> AboutScreen()

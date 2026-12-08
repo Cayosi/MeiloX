@@ -177,7 +177,8 @@ import com.ljyh.mei.constants.AppBarHeight
 import com.ljyh.mei.constants.AppAppearance
 import com.ljyh.mei.constants.AppAppearanceKey
 import com.ljyh.mei.constants.DeviceIdKey
-import com.ljyh.mei.constants.DynamicThemeKey
+import com.ljyh.mei.constants.ThemeColorMode
+import com.ljyh.mei.constants.ThemeColorModeKey
 import com.ljyh.mei.constants.AccentColorKey
 import com.ljyh.mei.constants.DefaultAccentColorArgb
 import com.ljyh.mei.constants.PodcastsEnabledKey
@@ -313,6 +314,7 @@ import com.ljyh.mei.utils.dataStore
 import com.ljyh.mei.utils.get
 import com.ljyh.mei.utils.netease.NeteaseUtils.getAndroidId
 import com.ljyh.mei.utils.rememberPreference
+import com.ljyh.mei.utils.toEnum
 import com.ljyh.mei.utils.rememberEnumPreference
 import com.ljyh.mei.widget.MusicWidgets
 import com.ljyh.mei.widget.decodeWidgetContent
@@ -441,8 +443,6 @@ class MainActivity : ComponentActivity() {
                 derivedStateOf { navController.currentRoute == Screen.Search.route }
             }
             var focusSearchOnEntry by remember { mutableStateOf(false) }
-            val dynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
-            val accentColorArgb by rememberPreference(AccentColorKey, DefaultAccentColorArgb)
             val appAppearance by rememberEnumPreference(AppAppearanceKey, AppAppearance.System)
             val setLastSelectedTab: (String) -> Unit = remember(context) {
                 { tabName ->
@@ -461,6 +461,8 @@ class MainActivity : ComponentActivity() {
             }
             val navigationPreferences by navigationPreferencesFlow
                 .collectAsState<Preferences, Preferences?>(initial = initialPreferences)
+            val themeColorMode = navigationPreferences?.get(ThemeColorModeKey).toEnum(ThemeColorMode.Default)
+            val dynamicTheme = themeColorMode == ThemeColorMode.Artwork
             LaunchedEffect(navigationPreferences?.glassHdrOutputEnabled()) {
                 if (navigationPreferences?.glassHdrOutputEnabled() != initialHdrOutput) {
                     // Recreate material layers in the new window color space, as in the demo.
@@ -645,17 +647,12 @@ class MainActivity : ComponentActivity() {
                 AppAppearance.Dark -> true
             }
             val defaultAccent = if (effectiveDark) Color(0xFFFF4245) else Color(DefaultAccentColorArgb.toInt())
-            val configuredAccent = if (accentColorArgb == DefaultAccentColorArgb) {
-                defaultAccent
-            } else {
-                Color(accentColorArgb.toInt())
+            val accentSeedColor = when (themeColorMode) {
+                ThemeColorMode.Default -> null
+                ThemeColorMode.Artwork -> targetThemeColor
+                ThemeColorMode.Custom -> navigationPreferences?.get(AccentColorKey)?.let { Color(it.toInt()) }
             }
-            val effectiveAccent = if (dynamicTheme) targetThemeColor ?: defaultAccent else configuredAccent
-            val accentSeedColor = if (dynamicTheme) {
-                targetThemeColor
-            } else {
-                Color(accentColorArgb.toInt()).takeUnless { accentColorArgb == DefaultAccentColorArgb }
-            }
+            val effectiveAccent = accentSeedColor ?: defaultAccent
             MusicTheme(
                 seedColor = effectiveAccent,
                 isDark = effectiveDark,

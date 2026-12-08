@@ -12,25 +12,16 @@ import com.materialkolor.scheme.DynamicScheme
 val LastHomePageTime = longPreferencesKey("lastHomePageTime")
 val LastHomePageData_1 = stringPreferencesKey("lastHomePageData_1")
 val LastHomePageData_2 = stringPreferencesKey("lastHomePageData_2")
-val HideExplicitKey = booleanPreferencesKey("hideExplicit")
-val PauseListenHistoryKey = booleanPreferencesKey("pauseListenHistory")
-val DarkModeKey = stringPreferencesKey("darkMode")
-val PureBlackKey = booleanPreferencesKey("pureBlack")
-val PlayerTextAlignmentKey = stringPreferencesKey("playerTextAlignment")
-val SliderStyleKey = stringPreferencesKey("sliderStyle")
 
 val UserIdKey = stringPreferencesKey("userId")
 val UserNicknameKey = stringPreferencesKey("userNickname")
 val UserAvatarUrlKey = stringPreferencesKey("userAvatarUrl")
 val UserPhotoKey = stringPreferencesKey("userPhoto")
-val ShowLyricsKey = booleanPreferencesKey("showLyrics")
-val LyricVisualStyleKey = stringPreferencesKey("lyrics.visualStyle")
 val LyricTranslationEnabledKey = booleanPreferencesKey("lyrics.translationEnabled")
 val LyricRomanizationEnabledKey = booleanPreferencesKey("lyrics.romanizationEnabled")
 val LyricGlowEnabledKey = booleanPreferencesKey("lyrics.glowEnabled")
 val LyricLiftEnabledKey = booleanPreferencesKey("lyrics.liftEnabled")
 val LyricLongToneEnabledKey = booleanPreferencesKey("lyrics.longToneEnabled")
-val LyricAutoFollowEnabledKey = booleanPreferencesKey("lyrics.autoFollowEnabled")
 val SystemLyricsEnabledKey = booleanPreferencesKey("lyrics.systemEnabled")
 val BluetoothLyricsEnabledKey = booleanPreferencesKey("lyrics.bluetoothEnabled")
 val FloatingLyricsTranslationKey = booleanPreferencesKey("floatingLyrics.showsTranslation")
@@ -48,7 +39,7 @@ val NeteaseWebSessionNoticeDismissedKey = booleanPreferencesKey("neteaseWebSessi
 val MusicQualityKey = stringPreferencesKey("musicQuality")
 
 
-val DynamicThemeKey = booleanPreferencesKey("dynamicTheme")
+val ThemeColorModeKey = stringPreferencesKey("themeColorMode")
 const val DefaultAccentColorArgb = 0xFFFF3B30L
 val AccentColorKey = longPreferencesKey("accentColor")
 const val DefaultInterfaceLetterSpacing = 0.4f
@@ -101,7 +92,6 @@ val NeteaseNmcidKey = stringPreferencesKey("neteaseNmcid")
 val NeteaseNmdiKey = stringPreferencesKey("neteaseNmdi")
 val NeteaseNmdiFinalKey = booleanPreferencesKey("neteaseNmdiFinal")
 val NeteaseNmtidKey = stringPreferencesKey("neteaseNmtid")
-val DebugKey = booleanPreferencesKey("debug")
 val DevModeKey = booleanPreferencesKey("dev_mode")
 val AndroidIdKey = stringPreferencesKey("androidId")
 
@@ -111,8 +101,7 @@ val ProgressBarStyleKey = stringPreferencesKey("progressBarStyle")
 
 val MeshFlowSpeedKey = floatPreferencesKey("meshFlowSpeed")
 val MeshRenderScaleKey = floatPreferencesKey("meshRenderScale")
-val MeshStaticModeKey = booleanPreferencesKey("meshStaticMode")
-val MeshPlayingKey = booleanPreferencesKey("meshPlaying")
+val MeshAnimationModeKey = stringPreferencesKey("meshAnimationMode")
 val MeshLowFreqVolumeKey = floatPreferencesKey("meshLowFreqVolume")
 val MeshSubdivisionKey = intPreferencesKey("meshSubdivision")
 
@@ -174,6 +163,8 @@ enum class LibraryStyle {
 }
 
 enum class AppAppearance { System, Light, Dark }
+enum class ThemeColorMode { Default, Artwork, Custom }
+enum class MeshAnimationMode { FollowPlayback, Always, Static }
 
 enum class AudioOutputMode { AudioTrack, AAudio, OpenSLES, UsbBitPerfect }
 
@@ -192,9 +183,6 @@ enum class LyricTextAlignment {
     Center,
     Right
 }
-
-enum class LyricVisualStyle { AppleMusic, EVA, TextPV, Skyline }
-
 
 enum class MusicQuality(val text: String, val explanation: String, val labelRes: Int) {
     STANDARD("standard", "标准", R.string.track_quality_standard),
