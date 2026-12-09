@@ -394,7 +394,8 @@ class NeteaseLoginSecurity internal constructor(
                 "WatchMan network request host=${request.url.host} " +
                     "path=${request.url.encodedPath} timeoutMs=$timeoutMs",
             )
-            val phaseTimeoutMs = timeoutMs.coerceAtLeast(1).toLong()
+            val phaseTimeoutMs = timeoutMs.toLong()
+                .coerceIn(MIN_WATCHMAN_REQUEST_TIMEOUT_MS, DEFAULT_NETWORK_TIMEOUT_MS.toLong())
             val requestClient = client.newBuilder()
                 .connectTimeout(phaseTimeoutMs, TimeUnit.MILLISECONDS)
                 .readTimeout(phaseTimeoutMs, TimeUnit.MILLISECONDS)
@@ -523,7 +524,8 @@ class NeteaseLoginSecurity internal constructor(
         const val SDK_SUCCESS = 200
         const val SDK_OFFLINE_SUCCESS = 201
         const val SDK_NETWORK_ERROR = 601
-        const val WATCHMAN_TOKEN_TIMEOUT = 500
+        const val WATCHMAN_TOKEN_TIMEOUT = 5_000
+        const val MIN_WATCHMAN_REQUEST_TIMEOUT_MS = 5_000L
         const val WATCHMAN_NETWORK_TIMEOUT_MS = 20_000L
         const val WATCHMAN_NETWORK_POLL_INTERVAL_MS = 20L
         const val WATCHMAN_NETWORK_QUIET_MS = 1_000L

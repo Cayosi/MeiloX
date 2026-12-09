@@ -35,6 +35,7 @@ import com.ljyh.mei.data.network.AccountCaptchaWebView
 import com.ljyh.mei.data.network.NeteaseUrsCaptcha
 import com.ljyh.mei.R
 import com.ljyh.mei.source.api.SourceErrorCode
+import com.ljyh.mei.source.api.SourceException
 import com.ljyh.mei.source.platform.SourcePlatformEffects
 import com.ljyh.mei.source.platform.SourcePlatformRequest
 import com.ljyh.mei.ui.screen.account.PcQrCameraPreview
@@ -92,6 +93,7 @@ fun SourcePlatformEffectHost(effects: SourcePlatformEffects) {
                     request.finish(JsonPrimitive(NeteaseUrsCaptcha.validate(activity, type, request.scope.token)))
                 }
                 catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: SourceException) { request.fail(error.code) }
                 catch (_: Exception) { request.fail(SourceErrorCode.UNAVAILABLE) }
             }
         }

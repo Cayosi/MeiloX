@@ -172,9 +172,87 @@ internal fun JsonObject.int(key: String): Int = featureLong(key).takeIf { it <= 
 internal fun JsonObject.optionalLong(key: String): Long? = get(key)?.takeUnless { it.isJsonNull }?.let { featureLong(key) }
 internal fun JsonObject.optionalInt(key: String): Int? = get(key)?.takeUnless { it.isJsonNull }?.let { int(key) }
 
+/** Carries a sanitized, bounded service business rejection for direct login UI display. */
+class SourceLoginRejectedException(val displayMessage: String) : java.io.IOException("Source login rejected")
+
+/** Carries a sanitized recycled/twice-used phone account confirmation challenge. */
+data class SourcePhoneReuseChallenge(
+    val challengeId: String,
+    val nickname: String,
+    val avatarUrl: String?,
+    val createTimeMs: Long?,
+    val message: String,
+)
+
+/** Raised when login requires explicit user confirmation that an existing bound account belongs to them. */
+class SourcePhoneReuseConfirmationRequiredException(
+    val challenge: SourcePhoneReuseChallenge,
+) : java.io.IOException("Source phone reuse confirmation required")
+
+private fun String.validatedSanitizedLoginText(maxLength: Int): String? =
+    takeIf { it.length in 1..maxLength }?.trim()?.takeIf { value ->
+        value.isNotEmpty() && value.none {
+            it.isISOControl() || it.category == CharCategory.FORMAT || it in "\u2028\u2029"
+        }
+    }
+
+internal fun JsonObject.validatedLoginRejectionMessage(): String? =
+    get("message")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+        ?.validatedSanitizedLoginText(240)
+
+internal fun JsonObject.validatedPhoneReuseChallenge(): SourcePhoneReuseChallenge? {
+    val challengeId = get("challengeId")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+        ?.validatedSanitizedLoginText(256) ?: return null
+    val rawNickname = get("nickname")?.takeUnless(JsonElement::isJsonNull)
+    val nickname = when {
+        rawNickname == null -> ""
+        rawNickname.isJsonPrimitive && rawNickname.asJsonPrimitive.isString -> {
+            val text = rawNickname.asString
+            if (text.isEmpty()) "" else text.validatedSanitizedLoginText(120) ?: return null
+        }
+        else -> return null
+    }
+    val rawAvatar = get("avatarUrl")?.takeUnless(JsonElement::isJsonNull)
+    val avatarUrl = rawAvatar?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString?.trim()
+        ?.takeIf {
+            it.startsWith("https://") &&
+                it.length <= 2048 &&
+                it.none { ch -> ch.isISOControl() || ch.category == CharCategory.FORMAT || ch.isWhitespace() }
+        }
+    val createTimeMs = get("createTime")?.takeUnless(JsonElement::isJsonNull)
+        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+        ?.let { runCatching { it.asLong }.getOrNull() }
+        ?.takeIf { it > 0L }
+    val message = validatedLoginRejectionMessage().orEmpty()
+    return SourcePhoneReuseChallenge(
+        challengeId = challengeId,
+        nickname = nickname,
+        avatarUrl = avatarUrl,
+        createTimeMs = createTimeMs,
+        message = message,
+    )
+}
+
+internal fun requireSourceLoginAuthenticated(value: JsonElement) {
+    val result = value.featureObject()
+    when (result.featureText("status", optional = true)) {
+        "rejected" -> throw SourceLoginRejectedException(result.validatedLoginRejectionMessage() ?: invalidFeature())
+        "phone_reuse_confirmation" -> throw SourcePhoneReuseConfirmationRequiredException(
+            result.validatedPhoneReuseChallenge() ?: invalidFeature(),
+        )
+    }
+    if (!result.featureBoolean("authenticated")) invalidFeature()
+}
+
 /** An SMS request can complete a full outgoing-SMS login instead of sending a code. */
 internal fun sourceSmsLoginAuthenticated(value: JsonElement): Boolean {
     val result = value.featureObject()
+    when (result.featureText("status", optional = true)) {
+        "rejected" -> throw SourceLoginRejectedException(result.validatedLoginRejectionMessage() ?: invalidFeature())
+        "phone_reuse_confirmation" -> throw SourcePhoneReuseConfirmationRequiredException(
+            result.validatedPhoneReuseChallenge() ?: invalidFeature(),
+        )
+    }
     if (result.featureBoolean("authenticated")) return true
     if (result.featureText("status") != "sent") invalidFeature()
     return false

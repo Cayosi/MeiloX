@@ -139,6 +139,8 @@ fun NeteaseLoginScreen(viewModel: NeteaseLoginViewModel = hiltViewModel()) {
             onSubmitPassword = viewModel::loginWithMobilePassword,
             onRequestSmsCode = viewModel::requestMobileSmsCode,
             onSubmitSms = viewModel::loginWithMobileSms,
+            onConfirmPhoneReuse = viewModel::confirmPhoneReuseLogin,
+            onCancelPhoneReuse = viewModel::cancelPhoneReuseLogin,
             onLoginSuccess = navController::finishNeteaseLogin,
         )
     }
@@ -409,6 +411,14 @@ class NeteaseLoginViewModel @Inject constructor(
         code: String,
     ) {
         repository.loginWithMobileSms(phone, countryCode, code)
+    }
+
+    suspend fun confirmPhoneReuseLogin(challengeId: String) {
+        repository.confirmPhoneReuseLogin(challengeId)
+    }
+
+    fun cancelPhoneReuseLogin(challengeId: String) {
+        viewModelScope.launch { repository.cancelPhoneReuseLogin(challengeId) }
     }
 
     suspend fun loginWithCookie(musicU: String): Boolean = try {

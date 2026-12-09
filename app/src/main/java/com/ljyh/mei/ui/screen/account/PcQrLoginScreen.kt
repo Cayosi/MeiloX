@@ -43,6 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -56,6 +57,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -79,6 +81,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -96,14 +99,21 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.google.mlkit.vision.barcode.BarcodeScanner
+import coil3.compose.AsyncImage
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.R
+import com.ljyh.mei.source.api.SourceErrorCode
+import com.ljyh.mei.source.api.SourceException
 import com.ljyh.mei.source.shared.OnlineSessionKind
+import com.ljyh.mei.source.shared.SourceLoginRejectedException
+import com.ljyh.mei.source.shared.SourcePhoneReuseChallenge
+import com.ljyh.mei.source.shared.SourcePhoneReuseConfirmationRequiredException
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioCard
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
@@ -121,6 +131,9 @@ import io.github.neoruaa.glasmio.icons.SfIcon
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.utils.rememberPreference
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CoroutineScope
@@ -394,6 +407,8 @@ fun PcQrLoginScreen(viewModel: PcQrLoginViewModel = hiltViewModel()) {
             onSubmitPassword = viewModel::loginWithMobilePassword,
             onRequestSmsCode = viewModel::requestMobileSmsCode,
             onSubmitSms = viewModel::loginWithMobileSms,
+            onConfirmPhoneReuse = viewModel::confirmPhoneReuseLogin,
+            onCancelPhoneReuse = viewModel::cancelPhoneReuseLogin,
             onLoginSuccess = { showMobileLoginSheet = false },
         )
     }
@@ -428,6 +443,8 @@ internal fun NeteaseMobileLoginSheet(
     ) -> Boolean,
     onSubmitSms: suspend (phone: String, countryCode: String, code: String) -> Unit,
     onLoginSuccess: () -> Unit,
+    onConfirmPhoneReuse: (suspend (challengeId: String) -> Unit)? = null,
+    onCancelPhoneReuse: ((challengeId: String) -> Unit)? = null,
 ) {
     var loginMethod by rememberSaveable { mutableStateOf(NeteaseMobileLoginMethod.Sms) }
     var countryCode by rememberSaveable { mutableStateOf("86") }
@@ -438,20 +455,82 @@ internal fun NeteaseMobileLoginSheet(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
     var isSendingCode by remember { mutableStateOf(false) }
+    var phoneReuseChallenge by remember { mutableStateOf<SourcePhoneReuseChallenge?>(null) }
+    var isConfirmingReuse by remember { mutableStateOf(false) }
+    var reuseConfirmed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
+    val isBusy = isSubmitting || isSendingCode || isConfirmingReuse
     val dismissal = rememberMeiloXSheetDismissal(
-        onDismiss,
-        confirmValueChange = { !isSubmitting && !isSendingCode || it != GlasmioSheetValue.Hidden },
+        onDismiss = {
+            val active = phoneReuseChallenge
+            phoneReuseChallenge = null
+            if (active != null && !reuseConfirmed) {
+                onCancelPhoneReuse?.invoke(active.challengeId)
+            }
+            onDismiss()
+        },
+        confirmValueChange = {
+            (!isSubmitting && !isSendingCode && !isConfirmingReuse) || it != GlasmioSheetValue.Hidden
+        },
     )
     val scrollState = rememberScrollState()
     val scrollProgress = rememberMeiloXSheetScrollEdge(scrollState)
     val invalidInputMessage = stringResource(R.string.netease_mobile_login_invalid_input)
     val loginFailedMessage = stringResource(R.string.netease_mobile_login_failed)
     val smsRequestFailedMessage = stringResource(R.string.netease_mobile_login_sms_request_failed)
+    val noInternetMessage = stringResource(R.string.error_no_internet)
+    val timeoutMessage = stringResource(R.string.error_timeout)
+    val verificationFailedMessage = stringResource(R.string.account_phone_binding_verification_failed)
     val activityUnavailableMessage = stringResource(R.string.netease_mobile_login_activity_unavailable)
-    val isBusy = isSubmitting || isSendingCode
+
+    fun resolveErrorMessage(error: Throwable, isSmsRequest: Boolean): String? =
+        resolveNeteaseMobileLoginError(
+            error = error,
+            isSmsRequest = isSmsRequest,
+            smsRequestFailedMessage = smsRequestFailedMessage,
+            loginFailedMessage = loginFailedMessage,
+            noInternetMessage = noInternetMessage,
+            timeoutMessage = timeoutMessage,
+            verificationFailedMessage = verificationFailedMessage,
+        )
+
+    val declinePhoneReuse: () -> Unit = {
+        if (!isConfirmingReuse) {
+            val active = phoneReuseChallenge
+            phoneReuseChallenge = null
+            reuseConfirmed = false
+            errorMessage = null
+            if (active != null) {
+                onCancelPhoneReuse?.invoke(active.challengeId)
+            }
+        }
+    }
+
+    val confirmPhoneReuse = confirm@{
+        val active = phoneReuseChallenge ?: return@confirm
+        val confirmAction = onConfirmPhoneReuse ?: return@confirm
+        if (isBusy || dismissal.isDismissing) return@confirm
+        errorMessage = null
+        isConfirmingReuse = true
+        scope.launch {
+            runCatching {
+                confirmAction(active.challengeId)
+            }.onSuccess {
+                isConfirmingReuse = false
+                reuseConfirmed = true
+                dismissal.requestDismiss(onLoginSuccess)
+            }.onFailure { error ->
+                isConfirmingReuse = false
+                if (error is CancellationException) throw error
+                if (error is SourceException && error.code == SourceErrorCode.AUTH_EXPIRED) {
+                    phoneReuseChallenge = null
+                }
+                errorMessage = resolveErrorMessage(error, isSmsRequest = false)
+            }
+        }
+    }
 
     LaunchedEffect(smsCountdown) {
         if (smsCountdown > 0) {
@@ -478,7 +557,7 @@ internal fun NeteaseMobileLoginSheet(
     }
 
     val requestSmsCode = request@{
-        if (isSubmitting || isSendingCode || dismissal.isDismissing || smsCountdown > 0) return@request
+        if (isBusy || dismissal.isDismissing || smsCountdown > 0) return@request
         val (normalizedPhone, normalizedCountryCode) = normalizedInput() ?: return@request
         val activity = context.findActivity()
         if (activity == null) {
@@ -497,13 +576,19 @@ internal fun NeteaseMobileLoginSheet(
             }.onFailure { error ->
                 isSendingCode = false
                 if (error is CancellationException) throw error
-                errorMessage = error.message?.takeIf(String::isNotBlank) ?: smsRequestFailedMessage
+                if (error is SourcePhoneReuseConfirmationRequiredException && onConfirmPhoneReuse != null) {
+                    reuseConfirmed = false
+                    phoneReuseChallenge = error.challenge
+                    errorMessage = null
+                    return@onFailure
+                }
+                errorMessage = resolveErrorMessage(error, isSmsRequest = true)
             }
         }
     }
 
     val submit = submit@{
-        if (isSubmitting || isSendingCode || dismissal.isDismissing) return@submit
+        if (isBusy || dismissal.isDismissing) return@submit
         val (normalizedPhone, normalizedCountryCode) = normalizedInput() ?: return@submit
         val credentialsValid = when (loginMethod) {
             NeteaseMobileLoginMethod.Sms ->
@@ -533,30 +618,174 @@ internal fun NeteaseMobileLoginSheet(
             }.onFailure { error ->
                 isSubmitting = false
                 if (error is CancellationException) throw error
-                errorMessage = error.message?.takeIf(String::isNotBlank) ?: loginFailedMessage
+                if (error is SourcePhoneReuseConfirmationRequiredException && onConfirmPhoneReuse != null) {
+                    reuseConfirmed = false
+                    phoneReuseChallenge = error.challenge
+                    errorMessage = null
+                    return@onFailure
+                }
+                errorMessage = resolveErrorMessage(error, isSmsRequest = false)
             }
         }
     }
+
+    val activeReuse = phoneReuseChallenge
+    val sheetTitle = stringResource(
+        if (activeReuse != null) R.string.netease_phone_reuse_title else R.string.netease_mobile_login,
+    )
 
     MeiloXBottomSheet(
         onDismissRequest = dismissal::onDismissed,
         sheetState = dismissal.state,
         skipPartiallyExpanded = false,
         fitContent = false,
-        title = stringResource(R.string.netease_mobile_login),
+        title = sheetTitle,
         contentWindowInsets = { WindowInsets.statusBars.union(WindowInsets.ime) },
         topBarBlurProgress = scrollProgress,
         topBar = {
-            GlasmioSheetTopToolbar(stringResource(R.string.netease_mobile_login), actions = {
+            GlasmioSheetTopToolbar(sheetTitle, actions = {
                 GlasmioSheetToolbarButton(
-                    onClick = { dismissal.requestDismiss() },
-                    enabled = !isSubmitting && !isSendingCode,
+                    onClick = { if (activeReuse != null) declinePhoneReuse() else dismissal.requestDismiss() },
+                    enabled = !isBusy,
                 ) { SfIcon("xmark", stringResource(R.string.cancel)) }
             })
         },
     ) {
         val colors = LocalGlassColors.current
         val padding = LocalGlasmioSheetContentPadding.current
+        if (activeReuse != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth().weight(1f)
+                    .verticalScroll(scrollState)
+                    .padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.netease_phone_reuse_subtitle),
+                    style = IosTypography.subheadline,
+                    color = colors.secondaryContent,
+                )
+                GlasmioGroupedList {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (activeReuse.avatarUrl != null) {
+                            AsyncImage(
+                                model = activeReuse.avatarUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.secondaryContent.copy(alpha = 0.12f)),
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.secondaryContent.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                SfIcon("person.crop.circle.fill", null, size = 32.dp)
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = activeReuse.nickname.ifBlank {
+                                    stringResource(R.string.netease_phone_reuse_unknown_account)
+                                },
+                                style = IosTypography.headline,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            activeReuse.createTimeMs?.let(::formatPhoneReuseDate)?.let { registered ->
+                                Text(
+                                    text = stringResource(R.string.netease_phone_reuse_registered_at, registered),
+                                    style = IosTypography.subheadline,
+                                    color = colors.secondaryContent,
+                                )
+                            }
+                        }
+                    }
+                }
+                GlasmioGroupedList {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.netease_mobile_login_tip_title),
+                            style = IosTypography.headline,
+                        )
+                        Text(
+                            text = stringResource(R.string.netease_phone_reuse_not_self_hint),
+                            style = IosTypography.subheadline,
+                            color = colors.secondaryContent,
+                        )
+                    }
+                }
+                errorMessage?.let {
+                    Text(
+                        text = it,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                        style = IosTypography.subheadline,
+                        color = colors.destructive,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = padding.calculateBottomPadding())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                GlasmioButton(
+                    onClick = confirmPhoneReuse,
+                    modifier = Modifier.fillMaxWidth(),
+                    size = GlasmioButtonSize.Large,
+                    enabled = !isBusy,
+                    emphasis = GlassEmphasis.Prominent,
+                ) {
+                    if (isConfirmingReuse) {
+                        MeiloXProgressIndicator(
+                            size = 18.dp,
+                            color = LocalContentColor.current,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        stringResource(
+                            if (isConfirmingReuse) R.string.netease_mobile_login_signing_in
+                            else R.string.netease_phone_reuse_confirm,
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                GlasmioButton(
+                    onClick = declinePhoneReuse,
+                    modifier = Modifier.fillMaxWidth(),
+                    size = GlasmioButtonSize.Large,
+                    enabled = !isBusy,
+                ) {
+                    Text(
+                        stringResource(R.string.netease_phone_reuse_decline),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+            return@MeiloXBottomSheet
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth().weight(1f)
@@ -1067,6 +1296,35 @@ private class PcQrCameraController(
             }
             .addOnCompleteListener { imageProxy.close() }
     }
+}
+
+private fun formatPhoneReuseDate(createTimeMs: Long): String? = runCatching {
+    Instant.ofEpochMilli(createTimeMs)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
+        .format(DateTimeFormatter.ISO_LOCAL_DATE)
+}.getOrNull()
+
+internal fun resolveNeteaseMobileLoginError(
+    error: Throwable,
+    isSmsRequest: Boolean,
+    smsRequestFailedMessage: String,
+    loginFailedMessage: String,
+    noInternetMessage: String,
+    timeoutMessage: String,
+    verificationFailedMessage: String,
+): String? = when (error) {
+    is SourceLoginRejectedException -> error.displayMessage
+    is SourcePhoneReuseConfirmationRequiredException -> error.challenge.message.ifBlank { loginFailedMessage }
+    is SourceException -> when (error.code) {
+        SourceErrorCode.CANCELLED -> null
+        SourceErrorCode.NETWORK -> noInternetMessage
+        SourceErrorCode.TIMEOUT -> timeoutMessage
+        SourceErrorCode.AUTH_EXPIRED -> if (isSmsRequest) smsRequestFailedMessage else verificationFailedMessage
+        SourceErrorCode.VERIFICATION_REQUIRED -> verificationFailedMessage
+        else -> if (isSmsRequest) smsRequestFailedMessage else loginFailedMessage
+    }
+    else -> if (isSmsRequest) smsRequestFailedMessage else loginFailedMessage
 }
 
 @Composable

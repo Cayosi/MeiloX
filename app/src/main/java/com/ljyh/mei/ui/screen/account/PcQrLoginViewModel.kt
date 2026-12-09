@@ -126,6 +126,14 @@ class PcQrLoginViewModel @Inject constructor(
         repository.loginWithMobileSms(phone, countryCode, code)
     }
 
+    suspend fun confirmPhoneReuseLogin(challengeId: String) {
+        repository.confirmPhoneReuseLogin(challengeId)
+    }
+
+    fun cancelPhoneReuseLogin(challengeId: String) {
+        viewModelScope.launch { repository.cancelPhoneReuseLogin(challengeId) }
+    }
+
     fun prepare() {
         if (_state.value.phase != PcQrLoginPhase.Preparing || actionJob?.isActive == true) return
         startAction {

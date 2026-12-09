@@ -127,8 +127,8 @@ class ScriptRuntime @Inject constructor(@ApplicationContext private val context:
         var phase = ScriptRuntimePhase.CONNECTION
         var requestSent = false
         val traceLibrary = manifest.id == BundledSourceProvisioner.NETEASE_ID && operation in libraryTraceOperations
-        val traceLogin = manifest.id == BundledSourceProvisioner.NETEASE_ID && operation == "feature.invoke" &&
-            params.get("feature") == JsonPrimitive("login") && params.get("action") == JsonPrimitive("loginWithMobileSms")
+        val loginAction = loginTraceAction(manifest.id, operation, params)
+        val traceLogin = loginAction != null
         val phoneBindingAction = phoneBindingTraceAction(manifest.id, operation, params)
         val traceAccount = traceLogin || phoneBindingAction != null
         val traceRequests = traceLibrary || traceAccount
@@ -161,10 +161,10 @@ class ScriptRuntime @Inject constructor(@ApplicationContext private val context:
                 )
                 return
             }
-            if (traceLogin) {
+            if (loginAction != null) {
                 Timber.tag("ScriptRuntime").w(
-                    "NetEase SMS login failure code=%s phase=%s kind=%s attempts=[%s]",
-                    code, phase, kind, attempts.joinToString(" -> "),
+                    "NetEase login failure action=%s code=%s phase=%s kind=%s attempts=[%s]",
+                    loginAction, code, phase, kind, attempts.joinToString(" -> "),
                 )
                 return
             }
@@ -324,6 +324,8 @@ class ScriptRuntime @Inject constructor(@ApplicationContext private val context:
                                             val code = SourceErrorCode.entries.firstOrNull { accountResult.get("code") == JsonPrimitive(it.name) }
                                                 ?: SourceErrorCode.UNAVAILABLE
                                             logRequestFailure(code, "failed-result")
+                                        } else if (loginAction != null && accountResult.get("status") == JsonPrimitive("rejected")) {
+                                            logRequestFailure(SourceErrorCode.UNAVAILABLE, "business-rejection")
                                         } else if (phoneBindingAction != null) {
                                             val stage = phoneBindingResultStage(accountResult)
                                             when {
@@ -702,16 +704,39 @@ internal fun libraryResponseSummary(label: String, response: JsonObject?, diagno
     return "$label http=${status ?: "-"} body=$shape chars=${body?.length ?: 0} apiCode=${apiCode ?: "-"} reason=${reason ?: "-"}"
 }
 
+internal fun loginTraceAction(pluginId: String, operation: String, params: JsonObject): String? {
+    if (pluginId != BundledSourceProvisioner.NETEASE_ID || operation != "feature.invoke" ||
+        params.get("feature") != JsonPrimitive("login")) return null
+    return when (params.get("action")) {
+        JsonPrimitive("requestMobileSmsCode") -> "requestMobileSmsCode"
+        JsonPrimitive("loginWithMobileSms") -> "loginWithMobileSms"
+        JsonPrimitive("loginWithUpSms") -> "loginWithUpSms"
+        JsonPrimitive("loginWithMobilePassword") -> "loginWithMobilePassword"
+        JsonPrimitive("confirmPhoneReuseLogin") -> "confirmPhoneReuseLogin"
+        else -> null
+    }
+}
+
+private val loginUrsHosts = setOf("sdk.reg.163.com", "sdk2.reg.163.com")
+
 internal fun loginRequestLabel(frame: JsonObject): String {
     val url = frame.get("url")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
         ?.asString?.toHttpUrlOrNull() ?: return "other-route"
-    val route = "${url.host}${url.encodedPath}"
-    return when (route) {
-        "sdk.reg.163.com/uns/sdk/app/v1/ini" -> "urs-init"
-        "sdk.reg.163.com/uns/sdk/login/mob/sms/v1/login" -> "urs-verify"
-        "sdk.reg.163.com/uns/sdk/login/mob/sms/v1/check" -> "urs-check"
+    if (url.host in loginUrsHosts) {
+        return when (url.encodedPath) {
+            "/uns/sdk/app/v1/ini" -> "urs-init"
+            "/uns/sdk/login/mob/sms/v1/send" -> "urs-send"
+            "/uns/sdk/login/mob/sms/v1/login" -> "urs-verify"
+            "/uns/sdk/login/mob/sms/v1/check" -> "urs-check"
+            "/uns/sdk/comp/v1/qy" -> "urs-puzzle-query"
+            else -> "other-route"
+        }
+    }
+    return when ("${url.host}${url.encodedPath}") {
         "interface3.music.163.com/eapi/middle/device-info/get" -> "device-registry"
         "interface3.music.163.com/eapi/login/cellphone" -> "mobile-login"
+        "interface3.music.163.com/eapi/login/cellphone/twice/used/user/get" -> "phone-reuse-info"
+        "interface3.music.163.com/eapi/login/cellphone/twice/used/confirm" -> "phone-reuse-confirm"
         else -> "other-route"
     }
 }

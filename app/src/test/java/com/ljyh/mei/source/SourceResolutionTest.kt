@@ -253,9 +253,63 @@ class SourceResolutionTest {
 
     @Test fun outgoingSmsLoginDistinguishesSignedInFromCodeSent() {
         fun outcome(json: String) = com.ljyh.mei.source.shared.sourceSmsLoginAuthenticated(com.google.gson.JsonParser.parseString(json))
+        fun verified(json: String) = com.ljyh.mei.source.shared.requireSourceLoginAuthenticated(com.google.gson.JsonParser.parseString(json))
         assertTrue(outcome("""{"authenticated":true,"id":"user/007"}"""))
         assertFalse(outcome("""{"status":"sent"}"""))
-        for (invalid in listOf("""{"id":"stale-user"}""", """{"authenticated":false,"id":"stale-user"}""", """{"authenticated":"true"}""")) {
+        verified("""{"authenticated":true,"id":"user/007"}""")
+        try {
+            outcome("""{"status":"rejected","message":"请确认是否本人账号"}""")
+            fail("Rejected SMS request must surface sanitized rejection")
+        } catch (rejected: com.ljyh.mei.source.shared.SourceLoginRejectedException) {
+            assertEquals("请确认是否本人账号", rejected.displayMessage)
+            assertEquals("Source login rejected", rejected.message)
+        }
+        try {
+            verified("""{"status":"rejected","message":"验证码错误"}""")
+            fail("Rejected login must surface sanitized rejection")
+        } catch (rejected: com.ljyh.mei.source.shared.SourceLoginRejectedException) {
+            assertEquals("验证码错误", rejected.displayMessage)
+        }
+        try {
+            outcome(
+                """{"status":"phone_reuse_confirmation","challengeId":"reuse-1","nickname":"原绑定昵称","avatarUrl":"https://p1.music.126.net/a.jpg","createTime":1700000000000,"message":"请确认是否本人账号"}""",
+            )
+            fail("Phone reuse confirmation must surface structured challenge")
+        } catch (confirm: com.ljyh.mei.source.shared.SourcePhoneReuseConfirmationRequiredException) {
+            assertEquals("reuse-1", confirm.challenge.challengeId)
+            assertEquals("原绑定昵称", confirm.challenge.nickname)
+            assertEquals("https://p1.music.126.net/a.jpg", confirm.challenge.avatarUrl)
+            assertEquals(1700000000000L, confirm.challenge.createTimeMs)
+            assertEquals("请确认是否本人账号", confirm.challenge.message)
+        }
+        try {
+            verified("""{"status":"phone_reuse_confirmation","challengeId":"reuse-2","nickname":"","avatarUrl":"http://insecure.example/a.jpg"}""")
+            fail("Phone reuse confirmation must also propagate from verify login")
+        } catch (confirm: com.ljyh.mei.source.shared.SourcePhoneReuseConfirmationRequiredException) {
+            assertEquals("reuse-2", confirm.challenge.challengeId)
+            assertEquals("", confirm.challenge.nickname)
+            assertNull(confirm.challenge.avatarUrl)
+            assertNull(confirm.challenge.createTimeMs)
+        }
+        try {
+            outcome("""{"status":"phone_reuse_confirmation","challengeId":"reuse-3","nickname":"原账号","avatarUrl":"https://p1.music.126.net/a\nb.jpg"}""")
+            fail("Phone reuse confirmation with malformed avatar must still allow confirmation without avatar")
+        } catch (confirm: com.ljyh.mei.source.shared.SourcePhoneReuseConfirmationRequiredException) {
+            assertEquals("reuse-3", confirm.challenge.challengeId)
+            assertEquals("原账号", confirm.challenge.nickname)
+            assertNull(confirm.challenge.avatarUrl)
+        }
+        for (invalid in listOf(
+            """{"id":"stale-user"}""",
+            """{"authenticated":false,"id":"stale-user"}""",
+            """{"authenticated":"true"}""",
+            """{"status":"rejected"}""",
+            """{"status":"rejected","message":"   "}""",
+            """{"status":"rejected","message":"bad\u0000text"}""",
+            """{"status":"rejected","message":"${"a".repeat(241)}"}""",
+            """{"status":"phone_reuse_confirmation"}""",
+            """{"status":"phone_reuse_confirmation","challengeId":"reuse-4","nickname":"bad\u0000nick"}""",
+        )) {
             try { outcome(invalid); fail("Only an explicit successful login may dismiss the sign-in sheet") }
             catch (error: SourceException) { assertEquals(SourceErrorCode.INVALID_RESPONSE, error.code) }
         }

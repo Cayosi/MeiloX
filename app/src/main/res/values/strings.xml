@@ -565,6 +565,13 @@
     <string name="netease_mobile_login_activity_unavailable">Reopen this sign-in sheet and try again.</string>
     <string name="netease_mobile_login_signing_in">Signing In…</string>
     <string name="netease_mobile_login_submit">Sign In and Continue</string>
+    <string name="netease_phone_reuse_title">Confirm Account</string>
+    <string name="netease_phone_reuse_subtitle">This mobile number may have been recycled by the carrier and is linked to the account below. Please confirm whether it belongs to you.</string>
+    <string name="netease_phone_reuse_registered_at">Registered: %1$s</string>
+    <string name="netease_phone_reuse_unknown_account">NetEase Cloud Music Account</string>
+    <string name="netease_phone_reuse_not_self_hint">If this is not your account, do not sign in. You can unbind it and register a new account in the official NetEase Cloud Music app.</string>
+    <string name="netease_phone_reuse_confirm">Yes, Sign In Now</string>
+    <string name="netease_phone_reuse_decline">Not My Account</string>
     <string name="pc_qr_login">Scan to Sign In on Web / PC</string>
     <string name="pc_qr_login_select_image">Scan a QR code image</string>
     <string name="pc_qr_login_image_error">Could not read the QR code image. Please select another image.</string>

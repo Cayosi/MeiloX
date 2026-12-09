@@ -774,9 +774,22 @@ class ScriptPluginPolicyTest {
     }
 
     @Test fun smsLoginDiagnosticsOnlySummarizeKnownStagesAndStatusCodes() {
+        val plugin = BundledSourceProvisioner.NETEASE_ID
+        for (action in listOf("requestMobileSmsCode", "loginWithMobileSms", "loginWithUpSms", "loginWithMobilePassword", "confirmPhoneReuseLogin")) {
+            assertEquals(action, loginTraceAction(plugin, "feature.invoke",
+                json("""{"feature":"login","action":"$action","parameters":{"phone":"private"}}""")))
+        }
+        assertNull(loginTraceAction(plugin, "feature.invoke", json("""{"feature":"login","action":"sessionState"}""")))
+        assertNull(loginTraceAction("org.example.source", "feature.invoke", json("""{"feature":"login","action":"requestMobileSmsCode"}""")))
+
         val frame = json("""{"url":"https://sdk.reg.163.com/uns/sdk/login/mob/sms/v1/login?query=private-query","body":"private-request"}""")
         val label = loginRequestLabel(frame)
         assertEquals("urs-verify", label)
+        assertEquals("urs-send", loginRequestLabel(json("""{"url":"https://sdk.reg.163.com/uns/sdk/login/mob/sms/v1/send"}""")))
+        assertEquals("urs-send", loginRequestLabel(json("""{"url":"https://sdk2.reg.163.com/uns/sdk/login/mob/sms/v1/send"}""")))
+        assertEquals("urs-puzzle-query", loginRequestLabel(json("""{"url":"https://sdk2.reg.163.com/uns/sdk/comp/v1/qy"}""")))
+        assertEquals("phone-reuse-info", loginRequestLabel(json("""{"url":"https://interface3.music.163.com/eapi/login/cellphone/twice/used/user/get"}""")))
+        assertEquals("phone-reuse-confirm", loginRequestLabel(json("""{"url":"https://interface3.music.163.com/eapi/login/cellphone/twice/used/confirm"}""")))
         val response = json("""{"status":200,"body":"{\"result\":\"12022\",\"data\":\"private-body\"}","setCookies":["private-cookie"]}""")
         assertEquals("urs-verify http=200 apiCode=12022", loginResponseSummary(label, response, null))
         val unknown = loginRequestLabel(json("""{"url":"https://example.org/uns/sdk/login/mob/sms/v1/login"}"""))

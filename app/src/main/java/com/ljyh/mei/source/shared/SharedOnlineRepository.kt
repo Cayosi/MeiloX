@@ -235,6 +235,17 @@ class SharedOnlineSession internal constructor(
     suspend fun loginWithUpSms(phone: String, countryCode: String) {
         requireAuthenticated(invoke("login", "loginWithUpSms", params("phone" to phone, "countryCode" to countryCode), true))
     }
+    suspend fun confirmPhoneReuseLogin(challengeId: String) {
+        requireAuthenticated(invoke("login", "confirmPhoneReuseLogin", params("challengeId" to challengeId), true))
+    }
+    suspend fun cancelPhoneReuseLogin(challengeId: String) {
+        try {
+            invoke("login", "cancelPhoneReuseLogin", params("challengeId" to challengeId))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+        }
+    }
     suspend fun preparePcQrLoginSecurity() {
         if (!invoke("login", "preparePcQrLoginSecurity").featureObject().featureBoolean("ready")) invalidFeature()
     }
@@ -285,10 +296,7 @@ class SharedOnlineSession internal constructor(
     })
 
     private suspend fun requireTrue(feature: String, action: String, parameters: JsonObject) = features().requireTrue(feature, action, parameters)
-    private fun requireAuthenticated(value: JsonElement) {
-        val result = value.featureObject()
-        if (!result.featureBoolean("authenticated")) invalidFeature()
-    }
+    private fun requireAuthenticated(value: JsonElement) = requireSourceLoginAuthenticated(value)
     private inline fun <reified T> decode(value: JsonElement): T = try { gson.fromJson<T>(value, object : TypeToken<T>() {}.type) ?: invalidFeature() }
         catch (_: Exception) { invalidFeature() }
     private suspend fun <T> resource(block: suspend () -> T): Resource<T> = try { Resource.Success(block()) }

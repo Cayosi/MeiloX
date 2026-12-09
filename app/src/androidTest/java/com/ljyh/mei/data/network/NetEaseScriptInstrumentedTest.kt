@@ -239,6 +239,7 @@ class NetEaseScriptInstrumentedTest {
             JSONObject().put("hashFunc", algorithm).put("sid", "fixture").put("minTime", 0).put("maxTime", 1000).put("args", args))))
         val sequential = solve("SEQ_HASHCASH", JSONObject().put("puzzle", "fixture").put("target", "f".repeat(64)))
         val n = sequential.values.getValue("n") as Long
+        assertEquals(MessageDigest.getInstance("SHA-256").digest("fixture$n".toByteArray()).toHex(), sequential.values["pow"])
         assertEquals((1L..n).minOf { MessageDigest.getInstance("SHA-256").digest("fixture$it".toByteArray()).toHex() }, sequential.values["pow"])
         val recursive = solve("RECUR_HASHCASH", JSONObject().put("puzzle", "fixture").put("target", "f".repeat(64)))
         assertEquals(MessageDigest.getInstance("SHA-256").digest(("fixture" + recursive.values.getValue("n1")).toByteArray()).toHex(), recursive.values["pow"])

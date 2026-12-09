@@ -34,15 +34,28 @@ internal object NeteaseUrsCodecSdk {
             val body = envelope.optJSONObject("body") ?: JSONObject()
             val request = incoming.newBuilder()
                 .removeHeader("Cookie")
+                .header("Connection", "close")
                 .header("p3", NeteaseUrsSdkProfile.ACCESS_ID)
                 .apply { codec.crypto.encryptHeaders(parameters).forEach { (name, value) -> header(name, value) } }
                 .method(incoming.method, body.toString().toRequestBody("application/json".toMediaType()))
                 .build()
             chain.proceed(request).let { response ->
-                val payload = response.body ?: return@let response
-                val raw = JSONObject(payload.use { it.string() })
-                val normalized = JSONObject().put("code", raw.optInt("result", -1))
-                    .put("data", codec.crypto.decryptResponse(raw))
+                if (!response.isSuccessful) return@let response
+                val payload = response.body
+                val payloadText = payload.use { it.string() }
+                val raw = runCatching { JSONObject(payloadText) }.getOrNull()
+                    ?: return@let response.newBuilder()
+                        .body(payloadText.toResponseBody(payload.contentType()))
+                        .build()
+                val result = raw.optInt("result", -1)
+                val decrypted = if (result == 200) {
+                    codec.crypto.decryptResponse(raw)
+                } else {
+                    runCatching { codec.crypto.decryptResponse(raw) }.getOrElse { JSONObject() }
+                }
+                val normalized = JSONObject().put("code", result)
+                    .put("data", decrypted)
+                raw.optString("msg").takeIf(String::isNotBlank)?.let { normalized.put("msg", it) }
                 response.newBuilder().body(normalized.toString().toResponseBody("application/json".toMediaType())).build()
             }
         }
@@ -73,7 +86,8 @@ internal object NeteaseUrsCodecSdk {
                 .put("appVersion", NeteaseAndroidClientProfile.APP_VERSION)
                 .put("systemVersion", Build.VERSION.SDK_INT).put("model", Build.MODEL)
                 .put("uniqueId", uniqueId).put("aId", "private").put("carrier", "private")
-                .put("resolution", "private").put("emulator", 0).put("ydUniqueId", "")
+                .put("network", "private").put("resolution", "private").put("emulator", 0)
+                .put("wmf", 0).put("ydUniqueId", "")
                 .put("time", System.currentTimeMillis()).put("reqId", UUID.randomUUID().toString().replace("-", ""))
             if (!parameters.has("ua")) parameters.put("ua", defaultUserAgent)
         }

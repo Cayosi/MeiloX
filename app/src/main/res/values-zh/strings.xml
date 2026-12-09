@@ -565,6 +565,13 @@
     <string name="netease_mobile_login_activity_unavailable">请重新打开此登录面板后再试。</string>
     <string name="netease_mobile_login_signing_in">正在登录…</string>
     <string name="netease_mobile_login_submit">登录并继续</string>
+    <string name="netease_phone_reuse_title">确认账号</string>
+    <string name="netease_phone_reuse_subtitle">当前手机号可能是运营商二次售卖号，且已绑定以下账号，请确认是否是你本人。</string>
+    <string name="netease_phone_reuse_registered_at">注册时间：%1$s</string>
+    <string name="netease_phone_reuse_unknown_account">网易云音乐账号</string>
+    <string name="netease_phone_reuse_not_self_hint">如非本人账号，请勿登录此账号，可前往网易云音乐官方客户端解绑并注册新账号。</string>
+    <string name="netease_phone_reuse_confirm">是本人账号，立即登录</string>
+    <string name="netease_phone_reuse_decline">非本人账号，返回</string>
     <string name="pc_qr_login">扫码登录网页 / PC</string>
     <string name="pc_qr_login_select_image">从图片识别登录二维码</string>
     <string name="pc_qr_login_image_error">无法读取二维码图片，请重新选择图片。</string>

@@ -560,6 +560,13 @@
   <string name="netease_mobile_login_activity_unavailable">このサインインシートを開き直して、再度お試しください。</string>
   <string name="netease_mobile_login_signing_in">サインイン中…</string>
   <string name="netease_mobile_login_submit">サインインと続行</string>
+  <string name="netease_phone_reuse_title">アカウントの確認</string>
+  <string name="netease_phone_reuse_subtitle">この携帯電話番号は携帯会社によって再利用された番号の可能性があり、以下のアカウントに連携されています。ご本人のアカウントか確認してください。</string>
+  <string name="netease_phone_reuse_registered_at">登録日：%1$s</string>
+  <string name="netease_phone_reuse_unknown_account">NetEase Cloud Music アカウント</string>
+  <string name="netease_phone_reuse_not_self_hint">ご本人のアカウントでない場合はサインインせず、公式の NetEase Cloud Music アプリで連携解除と新規登録を行ってください。</string>
+  <string name="netease_phone_reuse_confirm">本人のアカウントとしてサインイン</string>
+  <string name="netease_phone_reuse_decline">本人のアカウントではない</string>
   <string name="pc_qr_login">スキャンして Web / PC でサインイン</string>
   <string name="pc_qr_login_select_image">QR コード画像をスキャン</string>
   <string name="pc_qr_login_image_error">QR コード画像を読み取れませんでした。別の画像を選択してください。</string>

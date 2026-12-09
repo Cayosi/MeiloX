@@ -23,6 +23,8 @@ import androidx.webkit.ScriptHandler
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.ljyh.mei.source.api.SourceErrorCode
+import com.ljyh.mei.source.api.SourceException
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Locale
@@ -51,10 +53,12 @@ internal object NeteaseUrsCaptcha {
             val dialog = Dialog(activity)
             val handler = Handler(Looper.getMainLooper())
             var finished = false
+            lateinit var loadTimeout: Runnable
             fun complete(value: String?, error: Throwable?) {
                 handler.post {
                     if (finished) return@post
                     finished = true
+                    handler.removeCallbacks(loadTimeout)
                     dialog.setOnDismissListener(null)
                     dialog.dismiss()
                     web.stopLoading()
@@ -67,9 +71,20 @@ internal object NeteaseUrsCaptcha {
                     }
                 }
             }
+            loadTimeout = Runnable { complete(null, SourceException(SourceErrorCode.TIMEOUT)) }
             val bridge = CaptchaBridge(
-                load = { handler.post { if (type == "1" || type == "2") web.evaluateJavascript("popupCaptcha()", null) } },
-                ready = { handler.post { if (type != "1" && type != "2") web.evaluateJavascript("captchaVerify()", null) } },
+                load = {
+                    handler.post {
+                        handler.removeCallbacks(loadTimeout)
+                        if (type == "1" || type == "2") web.evaluateJavascript("popupCaptcha()", null)
+                    }
+                },
+                ready = {
+                    handler.post {
+                        handler.removeCallbacks(loadTimeout)
+                        if (type != "1" && type != "2") web.evaluateJavascript("captchaVerify()", null)
+                    }
+                },
                 valid = { token -> complete(token, null) },
                 failure = { complete(null, IOException(it)) },
             )
@@ -78,6 +93,7 @@ internal object NeteaseUrsCaptcha {
                 domStorageEnabled = true
                 allowFileAccess = false
                 allowContentAccess = false
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             }
             web.setBackgroundColor(Color.WHITE)
             web.addJavascriptInterface(bridge, "JSInterface")
@@ -88,14 +104,22 @@ internal object NeteaseUrsCaptcha {
                         !(host.endsWith(".126.net") || host.endsWith(".163.com") ||
                             host.endsWith(".163yun.com"))
                 }
+
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    if (request.isForMainFrame) complete(null, SourceException(SourceErrorCode.NETWORK))
+                }
+
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, error: WebResourceResponse) {
+                    if (request.isForMainFrame) complete(null, SourceException(SourceErrorCode.NETWORK))
+                }
             }
             val width = minOf(activity.resources.displayMetrics.widthPixels,
                 (360 * activity.resources.displayMetrics.density).toInt())
             dialog.setContentView(web, FrameLayout.LayoutParams(width,
                 (420 * activity.resources.displayMetrics.density).toInt()))
-            dialog.setOnCancelListener { complete(null, IOException("安全验证已取消")) }
-            dialog.setOnDismissListener { complete(null, IOException("安全验证已关闭")) }
-            continuation.invokeOnCancellation { complete(null, IOException("安全验证已取消")) }
+            dialog.setOnCancelListener { complete(null, SourceException(SourceErrorCode.CANCELLED)) }
+            dialog.setOnDismissListener { complete(null, SourceException(SourceErrorCode.CANCELLED)) }
+            continuation.invokeOnCancellation { complete(null, SourceException(SourceErrorCode.CANCELLED)) }
             val captchaId = when (type) {
                 "1" -> "314d356dc2a24c76972661b5f37a6cdf"
                 "2" -> "4ba2dc25febe4a08a5462dd88c44c1e1"
@@ -110,6 +134,7 @@ internal object NeteaseUrsCaptcha {
                 .apply { if (type != "1" && type != "2") appendQueryParameter("mode", "bind") }
                 .build()
             dialog.show()
+            handler.postDelayed(loadTimeout, 20_000L)
             web.loadUrl(url.toString())
         }
     }
@@ -129,7 +154,7 @@ internal class CaptchaBridge(
         failure("安全验证加载失败 [$code]")
     }
     @JavascriptInterface fun onValidate(result: String, token: String, message: String, next: String) {
-        if (next != "true" && token.isNotBlank()) valid(token)
+        if (result == "true" && next != "true" && token.isNotBlank()) valid(token)
     }
 }
 

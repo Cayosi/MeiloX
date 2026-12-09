@@ -40,4 +40,42 @@ class PcQrLoginTest {
         catch (error: SourceException) { assertEquals(SourceErrorCode.INVALID_RESPONSE, error.code) }
     }
 
+    @Test fun mobileLoginErrorMappingHidesRawSourceCodesAndSurfacesSanitizedRejections() {
+        fun map(error: Throwable, sms: Boolean) = resolveNeteaseMobileLoginError(
+            error = error,
+            isSmsRequest = sms,
+            smsRequestFailedMessage = "sms-failed",
+            loginFailedMessage = "login-failed",
+            noInternetMessage = "no-internet",
+            timeoutMessage = "timeout",
+            verificationFailedMessage = "verify-failed",
+        )
+        assertEquals("请确认是否本人账号", map(com.ljyh.mei.source.shared.SourceLoginRejectedException("请确认是否本人账号"), sms = false))
+        assertNull(map(SourceException(SourceErrorCode.CANCELLED), sms = true))
+        assertNull(map(SourceException(SourceErrorCode.CANCELLED), sms = false))
+        assertEquals("no-internet", map(SourceException(SourceErrorCode.NETWORK), sms = true))
+        assertEquals("timeout", map(SourceException(SourceErrorCode.TIMEOUT), sms = false))
+        assertEquals("sms-failed", map(SourceException(SourceErrorCode.UNAVAILABLE), sms = true))
+        assertEquals("login-failed", map(SourceException(SourceErrorCode.UNAVAILABLE), sms = false))
+        assertEquals("sms-failed", map(SourceException(SourceErrorCode.AUTH_EXPIRED), sms = true))
+        assertEquals("verify-failed", map(SourceException(SourceErrorCode.AUTH_EXPIRED), sms = false))
+        assertEquals("verify-failed", map(SourceException(SourceErrorCode.VERIFICATION_REQUIRED), sms = false))
+        assertEquals(
+            "请确认是否本人账号",
+            map(
+                com.ljyh.mei.source.shared.SourcePhoneReuseConfirmationRequiredException(
+                    com.ljyh.mei.source.shared.SourcePhoneReuseChallenge(
+                        challengeId = "c1",
+                        nickname = "Test",
+                        avatarUrl = null,
+                        createTimeMs = null,
+                        message = "请确认是否本人账号",
+                    ),
+                ),
+                sms = false,
+            ),
+        )
+        assertEquals("login-failed", map(IllegalStateException("UNAVAILABLE"), sms = false))
+    }
+
 }
