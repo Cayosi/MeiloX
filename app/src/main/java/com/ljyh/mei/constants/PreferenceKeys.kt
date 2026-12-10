@@ -117,6 +117,8 @@ val LegacyApiCompatibilityNoticeShownKey = booleanPreferencesKey("appearance.leg
 val GlassHdrEffectsKey = booleanPreferencesKey("appearance.glassHdrEffects")
 val ReduceTransparencyKey = booleanPreferencesKey("appearance.reduceTransparency")
 val ColorfulDetailBackgroundsKey = booleanPreferencesKey("appearance.colorfulDetailBackgrounds")
+/** Renders interface text with the platform default family instead of the bundled SF Pro. */
+val SystemFontEnabledKey = booleanPreferencesKey("appearance.systemFontEnabled")
 val PredictiveBackAnimationEnabledKey = booleanPreferencesKey("appearance.predictiveBackAnimationEnabled")
 
 val PlayerKeepScreenOnKey = booleanPreferencesKey("player.keepScreenOn")

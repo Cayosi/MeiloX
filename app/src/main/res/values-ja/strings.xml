@@ -234,6 +234,8 @@
   <string name="appearance_theme">テーマ</string>
   <string name="appearance_letter_spacing">インターフェースの文字間隔</string>
   <string name="appearance_letter_spacing_value">%1$.1f sp</string>
+  <string name="appearance_system_font">システムフォントを使用</string>
+  <string name="appearance_system_font_description">内蔵の SF Pro フォントの代わりに、端末の標準フォントを使用します。</string>
   <string name="appearance_bottom_floating_extra_spacing">下部のフローティングコントロールを上げる</string>
   <string name="appearance_bottom_floating_extra_spacing_value">%1$d dp</string>
   <string name="appearance_bottom_floating_extra_spacing_description">下部ナビゲーション、検索、ミニプレーヤーを画面の端から離します。</string>

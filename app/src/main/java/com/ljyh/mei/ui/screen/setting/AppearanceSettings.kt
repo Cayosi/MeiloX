@@ -30,6 +30,7 @@ import com.ljyh.mei.constants.AppAppearanceKey
 import com.ljyh.mei.constants.ThemeColorMode
 import com.ljyh.mei.constants.ThemeColorModeKey
 import com.ljyh.mei.constants.InterfaceLetterSpacingKey
+import com.ljyh.mei.constants.SystemFontEnabledKey
 import com.ljyh.mei.constants.MeshFlowSpeedKey
 import com.ljyh.mei.constants.MeshLowFreqVolumeKey
 import com.ljyh.mei.constants.MeshAnimationMode
@@ -89,6 +90,7 @@ fun AppearanceSettings() {
     val (colorfulDetailBackgrounds, setColorfulDetailBackgrounds) =
         rememberPreference(ColorfulDetailBackgroundsKey, true)
     val (letterSpacing, setLetterSpacing) = rememberPreference(InterfaceLetterSpacingKey, DefaultInterfaceLetterSpacing)
+    val (systemFontEnabled, setSystemFontEnabled) = rememberPreference(SystemFontEnabledKey, false)
     var showColorPicker by remember { mutableStateOf(false) }
     val (playlistStyle, setPlaylistStyle) = rememberEnumPreference(PlaylistCoverStyleKey, PlaylistCoverStyle.Combination)
     val (playlistHeader, setPlaylistHeader) = rememberPreference(PlaylistTrackTableHeaderKey, false)
@@ -189,6 +191,13 @@ fun AppearanceSettings() {
                     setColorfulDetailBackgrounds,
                 )
                 AppearanceLetterSpacing(letterSpacing, setLetterSpacing)
+                AppearanceToggle(
+                    R.string.appearance_system_font,
+                    R.string.appearance_system_font_description,
+                    "textformat",
+                    systemFontEnabled,
+                    setSystemFontEnabled,
+                )
             }
         }
         item {
