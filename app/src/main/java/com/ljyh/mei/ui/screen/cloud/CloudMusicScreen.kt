@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -271,6 +272,7 @@ class CloudMusicViewModel internal constructor(
 fun CloudMusicScreen(
     viewModel: CloudMusicViewModel = hiltViewModel(),
     isNavigationTab: Boolean = false,
+    backgroundColor: Color? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val playerConnection = LocalPlayerConnection.current
@@ -286,6 +288,7 @@ fun CloudMusicScreen(
         },
         bottomPadding = bottom,
         verticalArrangement = Arrangement.spacedBy(0.dp),
+        backgroundColor = backgroundColor,
         onNavigateBack = if (isNavigationTab) null else ({ navController.navigateUp() }),
         actions = {
             listOfNotNull(

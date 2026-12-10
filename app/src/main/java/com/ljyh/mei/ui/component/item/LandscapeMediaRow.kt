@@ -184,7 +184,7 @@ internal fun LandscapeMediaRow(
                     if (onMore != null) {
                         MediaRowMenuButton(Modifier.offset(x = LandscapeMenuOffset), LandscapeMenuIconSize, menuAnchorState, onMore)
                     } else if (navigationArrow) {
-                        MediaRowDisclosureChevron(LandscapeMenuOffset, LandscapeMenuIconSize)
+                        MediaRowDisclosureChevron(landscape = true, modifier = Modifier.size(MediaRowAccessorySize))
                     }
                 }
             }
@@ -298,7 +298,7 @@ internal fun PortraitMediaRow(
                     if (onMore != null) {
                         MediaRowMenuButton(Modifier.offset(x = PortraitMenuOffset), PortraitMenuIconSize, menuAnchorState, onMore)
                     } else if (navigationArrow) {
-                        MediaRowDisclosureChevron(PortraitMenuOffset, PortraitMenuIconSize)
+                        MediaRowDisclosureChevron(landscape = false, modifier = Modifier.size(MediaRowAccessorySize))
                     }
                 }
             }
@@ -311,9 +311,11 @@ internal fun PortraitMediaRow(
 }
 
 @Composable
-private fun MediaRowDisclosureChevron(menuOffset: Dp, menuIconSize: Dp) {
+internal fun MediaRowDisclosureChevron(landscape: Boolean, modifier: Modifier = Modifier) {
+    val menuOffset = if (landscape) LandscapeMenuOffset else PortraitMenuOffset
+    val menuIconSize = if (landscape) LandscapeMenuIconSize else PortraitMenuIconSize
     val endPadding = (MediaRowAccessorySize - menuIconSize) / 2 - menuOffset
-    Box(Modifier.size(MediaRowAccessorySize).padding(end = endPadding), contentAlignment = Alignment.CenterEnd) {
+    Box(modifier.padding(end = endPadding), contentAlignment = Alignment.CenterEnd) {
         Box(Modifier.size(width = 8.dp, height = 22.dp), contentAlignment = Alignment.Center) {
             SfIcon(
                 "chevron.forward",

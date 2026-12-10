@@ -91,11 +91,19 @@ fun NavGraphBuilder.navigationBuilder(
     }
 
     composable(
-        route = "${Screen.LibraryCategory.route}/{page}",
-        arguments = listOf(navArgument("page") { type = NavType.StringType }),
+        route = "${Screen.LibraryCategory.route}/{page}?filter={filter}&providerId={providerId}",
+        arguments = listOf(
+            navArgument("page") { type = NavType.StringType },
+            navArgument("filter") { type = NavType.StringType; nullable = true; defaultValue = null },
+            navArgument("providerId") { type = NavType.StringType; nullable = true; defaultValue = null },
+        ),
     ) { entry ->
         LibraryPage.entries.firstOrNull { it.name == entry.arguments?.getString("page") }?.let {
-            LibraryScreen(category = it)
+            LibraryScreen(
+                category = it,
+                openCreatedPlaylists = entry.arguments?.getString("filter") == "created",
+                initialProviderId = entry.arguments?.getString("providerId"),
+            )
         }
     }
 
@@ -479,7 +487,14 @@ fun navigationEntry(
         path.startsWith("${Screen.LibraryCategory.route}/") -> {
             LibraryPage.entries.firstOrNull {
                 it.name == path.substringAfter("${Screen.LibraryCategory.route}/")
-            }?.let { LibraryScreen(category = it) }
+            }?.let {
+                val arguments = android.net.Uri.parse("meilox://feature/$route")
+                LibraryScreen(
+                    category = it,
+                    openCreatedPlaylists = arguments.getQueryParameter("filter") == "created",
+                    initialProviderId = arguments.getQueryParameter("providerId"),
+                )
+            }
         }
         path == Screen.FindMusic.route -> FindMusicScreen(isNavigationTab = isNavigationTab, providerId = sourceFeatureRouteProvider(route))
         path.startsWith("${Screen.PlaylistCategory.route}/") -> {

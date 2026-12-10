@@ -120,6 +120,7 @@ internal fun Podcast.personalPodcastSubtitle(): String? = when {
 fun PodcastScreen(
     viewModel: PodcastViewModel = hiltViewModel(),
     isNavigationTab: Boolean = false,
+    backgroundColor: Color? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val navController = LocalNavController.current
@@ -154,7 +155,7 @@ fun PodcastScreen(
         verticalArrangement = Arrangement.spacedBy(0.dp),
         onNavigateBack = if (isNavigationTab) null else ({ navController.navigateUp() }),
         actions = { listOfNotNull(if (isNavigationTab) globalProfileHeaderAction() else null) },
-        backgroundColor = pageBackground,
+        backgroundColor = backgroundColor ?: pageBackground,
         isRefreshing = pullRefreshing && personalLoading,
         onRefresh = if (state.selectedTab == PodcastTab.Subscriptions && !isVisitor) ({
             if (!personalLoading) {

@@ -123,9 +123,11 @@ import com.ljyh.mei.ui.navigation.MeiloXLoadingPage
 import com.ljyh.mei.ui.navigation.MeiloXPinnedPage
 import com.ljyh.mei.ui.navigation.registerMeiloXNavigationViewport
 import com.ljyh.mei.ui.screen.main.library.component.LibraryDownloadsPage
+import com.ljyh.mei.ui.screen.main.library.appleMusicLibraryBackground
 import com.ljyh.mei.ui.screen.main.library.component.LibraryGridItem
 import com.ljyh.mei.ui.screen.main.library.component.LibraryPlaylistRow
 import com.ljyh.mei.ui.component.item.LandscapeMediaRow
+import com.ljyh.mei.ui.component.item.MediaRowDisclosureChevron
 import com.ljyh.mei.utils.dataStore
 import com.ljyh.mei.utils.toEnum
 import com.ljyh.mei.utils.DateUtils.getGreeting
@@ -673,6 +675,8 @@ fun SourceLibraryScreen(
     category: LibraryPage? = null,
     viewModel: SourceContentViewModel = hiltViewModel(key = "source-library:${category?.name ?: initialCollection?.name ?: "main"}"),
     createdViewModel: SourceContentViewModel? = null,
+    openCreatedPlaylists: Boolean = false,
+    initialProviderId: String? = null,
 ) {
     val context = LocalContext.current
     val localPreferences = com.ljyh.mei.ui.local.LocalAppPreferences.current
@@ -688,7 +692,12 @@ fun SourceLibraryScreen(
     }
     val style = preferences?.get(LibraryStyleKey).toEnum(LibraryStyle.Default)
     val state by viewModel.state.collectAsState()
-    val selectedId by viewModel.selectedProviderId.collectAsState()
+    val preferredProviderId by viewModel.selectedProviderId.collectAsState()
+    var routeProviderId by rememberSaveable(initialProviderId) { mutableStateOf(initialProviderId) }
+    val selectedId = routeProviderId ?: preferredProviderId
+    val selectProvider: (String) -> Unit = { id ->
+        if (initialProviderId == null) viewModel.selectProvider(id) else routeProviderId = id
+    }
     val providers by viewModel.providers.collectAsState()
     val provider = providers.firstOrNull { it.id == selectedId }
     val available = (provider as? LibraryCapability)?.collections.orEmpty()
@@ -717,7 +726,9 @@ fun SourceLibraryScreen(
     }
     var selectedPage by rememberSaveable(selectedId, category, initialCollection) { mutableStateOf(initialPage) }
     val page = category ?: selectedPage.takeIf { it in pages } ?: pages.firstOrNull() ?: LibraryPage.Songs
-    var playlistFilter by rememberSaveable(selectedId) { mutableStateOf("all") }
+    var playlistFilter by rememberSaveable(selectedId, openCreatedPlaylists) {
+        mutableStateOf(if (openCreatedPlaylists) "created" else "all")
+    }
     val collection = when (page) {
         LibraryPage.Artists -> LibraryCollection.FOLLOWED_ARTISTS
         LibraryPage.Playlists -> if (LibraryCollection.SAVED_PLAYLISTS in available) LibraryCollection.SAVED_PLAYLISTS else LibraryCollection.CREATED_PLAYLISTS
@@ -737,6 +748,8 @@ fun SourceLibraryScreen(
     val bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
     val choices = remember(providers) { libraryProviders(providers) }
     val landscape = rememberDeviceInfo().isLandscape
+    val collectionHorizontalPadding = if (landscape) 32.dp else 16.dp
+    val collectionRowPadding = if (landscape) 0.dp else 4.dp
     val colors = LocalGlassColors.current
     val tabPosition = remember { Animatable(pages.indexOf(page).coerceAtLeast(0).toFloat(), 0.001f) }
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
@@ -758,16 +771,21 @@ fun SourceLibraryScreen(
     val categoryOverview = style == LibraryStyle.AppleMusic && category == null && initialCollection == null
     val hasCoreCollection = collection in available && page !in setOf(LibraryPage.Cloud, LibraryPage.History, LibraryPage.Downloads)
     val includeLikedPlaylist = selectedId == ProviderIds.NETEASE && page == LibraryPage.Playlists
-    val libraryRequest = remember(collection, includeLikedPlaylist) {
+    val libraryRequest = remember(collection, routeProviderId, includeLikedPlaylist) {
         SourceContentRequest.Library(
             collection,
+            providerId = routeProviderId,
             includeLikedPlaylist = includeLikedPlaylist && collection == LibraryCollection.CREATED_PLAYLISTS,
         )
     }
-    val createdLibraryRequest = remember(includeLikedPlaylist) {
-        SourceContentRequest.Library(LibraryCollection.CREATED_PLAYLISTS, includeLikedPlaylist = includeLikedPlaylist)
+    val createdLibraryRequest = remember(routeProviderId, includeLikedPlaylist) {
+        SourceContentRequest.Library(
+            LibraryCollection.CREATED_PLAYLISTS,
+            providerId = routeProviderId,
+            includeLikedPlaylist = includeLikedPlaylist,
+        )
     }
-    LaunchedEffect(collection, page, selectedId, categoryOverview, hasCoreCollection, resolvedCreatedViewModel) {
+    LaunchedEffect(libraryRequest, createdLibraryRequest, page, selectedId, categoryOverview, hasCoreCollection, resolvedCreatedViewModel) {
         if (!categoryOverview && hasCoreCollection) viewModel.open(libraryRequest)
         if (!categoryOverview && needsCreated) resolvedCreatedViewModel?.open(createdLibraryRequest)
     }
@@ -787,16 +805,28 @@ fun SourceLibraryScreen(
         val categories = if (LibraryCollection.FOLLOWED_ARTISTS in available) overviewPages + LibraryPage.Artists else overviewPages
         MeiloXPinnedListPage(title = stringResource(R.string.app_tab_library), bottomPadding = bottom,
             horizontalContentPadding = 0.dp, largeTitleHorizontalPadding = 20.dp,
-            verticalArrangement = Arrangement.spacedBy(0.dp), backgroundColor = if (colors.isDark) colors.groupedBackground else Color.White,
+            verticalArrangement = Arrangement.spacedBy(0.dp), backgroundColor = appleMusicLibraryBackground(),
             onNavigateBack = if (isNavigationTab) null else ({ nav.navigateUp() }), actions = { listOfNotNull(
-                sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, viewModel::selectProvider),
+                sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, selectProvider),
                 if (isNavigationTab) globalProfileHeaderAction() else null) }) {
             categories.forEachIndexed { index, pageItem ->
                 val followedArtists = pageItem == LibraryPage.Artists
                 item(if (followedArtists) "source-library-artists" else "source-library-category:${pageItem.name}") {
                     GlasmioListRow(
                         title = stringResource(if (followedArtists) R.string.library_followed_artists else pageItem.titleRes),
-                        systemName = if (followedArtists) "person.2" else pageItem.symbol.systemName,
+                        systemName = when (pageItem) {
+                            LibraryPage.Artists -> "microphone.dynamic.on.stand"
+                            LibraryPage.Albums -> "square.stack"
+                            LibraryPage.Cloud -> "icloud"
+                            LibraryPage.Podcasts -> "microphone"
+                            else -> pageItem.symbol.systemName
+                        },
+                        trailing = {
+                            MediaRowDisclosureChevron(
+                                landscape = landscape,
+                                modifier = Modifier.padding(end = collectionHorizontalPadding + collectionRowPadding - 16.dp),
+                            )
+                        },
                         showTopSeparator = index > 0,
                         onClick = { openPage(pageItem) },
                     )
@@ -819,12 +849,15 @@ fun SourceLibraryScreen(
                     loaded.error == null && !loaded.cachedSnapshot &&
                     SourceCapability.ACCOUNT in provider?.capabilities.orEmpty() && loaded.account == null)
         }
+    val contentBackground = if (style == LibraryStyle.AppleMusic && (page == LibraryPage.Artists || page == LibraryPage.Albums)) {
+        appleMusicLibraryBackground()
+    } else null
     if (requiresSignIn) {
-        MeiloXPinnedListPage(title = title, bottomPadding = bottom,
+        MeiloXPinnedListPage(title = title, bottomPadding = bottom, backgroundColor = contentBackground,
             onNavigateBack = if (isNavigationTab) null else ({ nav.navigateUp() }),
             actions = { listOfNotNull(
                 sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId,
-                    choices.map { it.id to it.displayName }, viewModel::selectProvider),
+                    choices.map { it.id to it.displayName }, selectProvider),
                 if (isNavigationTab) globalProfileHeaderAction() else null) }) {
             if (category == null) item("signed-out-downloads") {
                 GlasmioGroupedList {
@@ -910,7 +943,7 @@ fun SourceLibraryScreen(
     val currentPlayVisible = rememberUpdatedState<(List<Track>, Int, Boolean) -> Unit> { tracks, index, randomStart ->
         playVisible(tracks, index, randomStart)
     }
-    val rowPaddingModifier = remember(landscape) { Modifier.padding(horizontal = if (landscape) 0.dp else 4.dp) }
+    val rowPaddingModifier = remember(collectionRowPadding) { Modifier.padding(horizontal = collectionRowPadding) }
     val lastFilteredRef = filtered.lastOrNull()?.ref
     val combined = ownState.copy(items = displayed, loading = ownState.loading || extra?.loading == true,
         hasMore = ownState.hasMore || extra?.hasMore == true, error = ownState.error ?: extra?.error)
@@ -992,11 +1025,12 @@ fun SourceLibraryScreen(
     }
     registerMeiloXNavigationViewport(listState)
     MeiloXPinnedPage(title = title, bottomPadding = bottom, collapseProgressProvider = collapseProvider,
+        backgroundColor = contentBackground,
         scrollBarState = listState,
         topBarBlurProgressProvider = scrollEdgeProvider,
         onNavigateBack = if (isNavigationTab) null else ({ nav.navigateUp() }),
         actions = { listOfNotNull(
-            sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, viewModel::selectProvider),
+            sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, selectProvider),
             if (page == LibraryPage.Playlists && PlaylistEditAction.CREATE in (provider as? PlaylistEditCapability)?.playlistEditActions.orEmpty()) meiloxHeaderAction("source-library-create", "新建歌单", { navigateSourcePlaylistEditor(nav, selectedId) }) { SfIcon("plus", null) } else null,
             if (page == LibraryPage.Cloud && cloudViewModel != null && cloudState?.canUpload == true) meiloxHeaderAction("source-library-upload", stringResource(R.string.cloud_upload),
                 { cloudViewModel.upload() }, enabled = cloudState?.isUploading != true) { SfIcon("arrow.up.circle.fill", null) } else null,
@@ -1018,7 +1052,7 @@ fun SourceLibraryScreen(
                 LazyColumn(state = listState,
                     modifier = Modifier.fillMaxSize().trackPressViewport(),
                     contentPadding = glasmioHorizontalContentPadding(PaddingValues(
-                    start = if (landscape) 32.dp else 16.dp, end = if (landscape) 32.dp else 16.dp,
+                    start = collectionHorizontalPadding, end = collectionHorizontalPadding,
                     top = contentPadding.calculateTopPadding() + if (landscape) LandscapeSearchTopAdjustment else 0.dp,
                     bottom = contentPadding.calculateBottomPadding())), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     if (showsLargeTitle) item("source-library-large-title") {

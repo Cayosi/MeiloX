@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -45,6 +46,7 @@ import com.ljyh.mei.ui.screen.main.library.component.groupedLazyItems
 fun HistoryScreen(
     viewModel: HistoryViewModel = hiltViewModel(),
     isNavigationTab: Boolean = false,
+    backgroundColor: Color? = null,
 ) {
     val navController = LocalNavController.current
     val playerConnection = LocalPlayerConnection.current
@@ -57,6 +59,7 @@ fun HistoryScreen(
         onNavigateBack = if (isNavigationTab) null else ({ navController.navigateUp() }),
         bottomPadding = insets.calculateBottomPadding(),
         verticalArrangement = Arrangement.spacedBy(0.dp),
+        backgroundColor = backgroundColor,
         actions = {
             listOfNotNull(
                 meiloxHeaderAction(
@@ -101,6 +104,7 @@ fun HistoryScreen(
                     trackRef = item.song.trackRef,
                     hasAlternateVersion = item.song.hasAlternateVersion,
                     detail = item.playedAt?.let(::relativeTime),
+                    detailAsSubheadline = true,
                     showTopSeparator = index > 0,
                     leading = {
                         AsyncImage(

@@ -330,10 +330,16 @@ class MainNavigationInstrumentedTest {
     @Test
     fun accountWebPagesUseTheSharedHeaderAndPlayerSafeArea() = withNavigationPreferences {
         val profile = resolvedProfile()
-        assumeTrue("Requires a signed-in source with an account security page",
-            profile.account != null && "account/home" in profile.featureRoutes && "account/security" in profile.featureRoutes)
+        assumeTrue("Requires a signed-in NetEase account with an account security page",
+            profile.providerId == ProviderIds.NETEASE && profile.account != null &&
+                "account/home" in profile.featureRoutes && "account/security" in profile.featureRoutes)
         compose.onNode(profileAction).performClick()
-        clickListItem(Screen.AccountHome.route, R.string.account_security)
+        compose.waitUntil(10_000) { exists(page(Screen.AccountHome.route), unmerged = true) }
+        compose.onNodeWithText(text(R.string.netease_musician)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.account_security)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.navigation_back)).performClick()
+        openTab(Index.Settings)
+        clickListItem(Screen.Setting.route, R.string.account_security)
         clickListItem(Screen.AccountSecurity.route, R.string.account_login_protection)
         val page = "MeiloXPage:${Screen.AccountWeb.route}/LoginProtection?providerId=${profile.providerId}"
         compose.waitUntil(10_000) {

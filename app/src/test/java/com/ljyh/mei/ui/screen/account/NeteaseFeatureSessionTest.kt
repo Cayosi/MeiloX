@@ -2,6 +2,7 @@ package com.ljyh.mei.ui.screen.account
 
 import com.google.gson.JsonParser
 import com.ljyh.mei.source.api.ProviderInstanceId
+import com.ljyh.mei.source.api.ProviderIds
 import com.ljyh.mei.source.shared.OnlineSessionKind
 import com.ljyh.mei.source.shared.SourceOnlineParser
 import org.junit.Assert.*
@@ -17,6 +18,17 @@ class NeteaseFeatureSessionTest {
         assertTrue(parser.playlist(row).isLikedPlaylist)
         row.addProperty("coverUrl", "https://example.org/cover.jpg")
         assertEquals("https://example.org/cover.jpg", parser.playlist(row).coverUrl)
+    }
+
+    @Test fun accountPlaylistMatchesTheLibraryIdentityWhenTheAccountMarkerIsMissingOrStale() {
+        val parser = SourceOnlineParser(ProviderIds.NETEASE, ProviderInstanceId("installed:fixture"))
+        val liked = parser.playlist(JsonParser.parseString("""{"id":"liked","name":"Original","trackCount":3}"""))
+        val other = liked.copy(id = "other", isLikedPlaylist = true)
+
+        assertTrue(liked.matchesNeteaseLikedPlaylist(liked.ref))
+        assertFalse(other.matchesNeteaseLikedPlaylist(liked.ref))
+        assertTrue(other.matchesNeteaseLikedPlaylist(null))
+        assertFalse(liked.copy(providerId = "other-source").matchesNeteaseLikedPlaylist(liked.ref))
     }
 
     @Test fun accountProfileAndDetailReadTheSameMembership() {
