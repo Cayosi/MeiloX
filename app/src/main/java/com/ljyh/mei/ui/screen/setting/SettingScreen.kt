@@ -1,20 +1,18 @@
 package com.ljyh.mei.ui.screen.setting
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalPointerSlopOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import android.net.Uri
@@ -28,36 +26,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import com.ljyh.mei.ui.component.sourceProfileClick
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.ljyh.mei.R
 import com.ljyh.mei.ui.component.AccountNameWithMembership
 import com.ljyh.mei.ui.component.globalProfileHeaderAction
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
-import io.github.neoruaa.glasmio.ui.GlasmioCard
-import io.github.neoruaa.glasmio.ui.glasmioGroupedListSeparator
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import io.github.neoruaa.glasmio.ui.GlasmioPopUpButton
+import io.github.neoruaa.glasmio.ui.glasmioGroupedListSeparator
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.core.LocalGlassContentColor
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.ui.screen.Screen
 import com.ljyh.mei.data.network.NeteaseSessionType
 import com.ljyh.mei.ui.screen.account.accountDestinations
 import com.ljyh.mei.ui.screen.account.rememberNeteaseSessionType
-import androidx.compose.ui.draw.alpha
-
-private val LocalSettingsGroup = staticCompositionLocalOf { false }
 
 @Composable
 fun SettingScreen() {
@@ -84,13 +74,13 @@ fun SettingScreen() {
             item { SourceSettingsAccountGroup(profile, openAccount) }
         } else if (profile.providerId.isNotBlank() && profile.providerId != ProviderIds.LOCAL) {
             item { SettingsSectionTitle(stringResource(R.string.settings_account)) }
-            item { GlasmioGroupedList {
+            item { SettingsGroupedList {
                 SettingsAccountEntry(profile, openAccount)
             } }
         }
         item { SettingsSectionTitle(stringResource(R.string.settings_application)) }
         item {
-            GlasmioGroupedList {
+            SettingsGroupedList {
                 SettingsEntry(stringResource(R.string.general_settings), "gearshape", false) { Screen.GeneralSettings.navigate(navController) }
                 SettingsEntry(stringResource(R.string.settings_appearance), "paintbrush") { Screen.AppearanceSettings.navigate(navController) }
                 SettingsEntry(stringResource(R.string.settings_content), "rectangle.grid.1x2") { Screen.ContentSettings.navigate(navController) }
@@ -107,7 +97,7 @@ fun SettingScreen() {
         ).filter { it.first.route in profile.featureRoutes }
         if (extensionScreens.isNotEmpty()) {
             item { SettingsSectionTitle(stringResource(R.string.settings_extensions)) }
-            item { GlasmioGroupedList {
+            item { SettingsGroupedList {
                 extensionScreens.forEachIndexed { index, (screen, title, icon) ->
                     SettingsEntry(stringResource(title), icon, index > 0) {
                         screen.navigate(navController) { addQuery("providerId", Uri.encode(profile.providerId)) }
@@ -117,7 +107,7 @@ fun SettingScreen() {
         }
         item { SettingsSectionTitle(stringResource(R.string.settings_information)) }
         item {
-            GlasmioGroupedList {
+            SettingsGroupedList {
                 SettingsEntry(stringResource(R.string.settings_about), "info.circle", false) { Screen.About.navigate(navController) }
             }
         }
@@ -129,7 +119,7 @@ private fun SourceSettingsAccountGroup(profile: SourceProfileState, openAccount:
     val navController = LocalNavController.current
     val sessionType = rememberNeteaseSessionType(profile.providerId)
     fun open(screen: Screen) = screen.navigate(navController) { addQuery("providerId", Uri.encode(profile.providerId)) }
-    GlasmioGroupedList {
+    SettingsGroupedList {
         SettingsAccountEntry(profile, openAccount)
         if (profile.account != null) {
             val destinations = accountDestinations(profile.providerId, profile.featureRoutes, profile.features)
@@ -140,8 +130,9 @@ private fun SourceSettingsAccountGroup(profile: SourceProfileState, openAccount:
                 val canAuthorize = sessionType == NeteaseSessionType.Mobile
                 GlasmioListRow(title = stringResource(R.string.pc_qr_login), systemName = "viewfinder",
                     subtitle = if (sessionType == NeteaseSessionType.Web) stringResource(R.string.pc_qr_login_mobile_only) else null,
-                    modifier = Modifier.alpha(if (canAuthorize) 1f else 0.38f),
-                    onClick = if (canAuthorize) { { open(Screen.PcQrLogin) } } else null)
+                    enabled = canAuthorize,
+                    showDisclosure = canAuthorize,
+                    onClick = { open(Screen.PcQrLogin) })
             }
         }
     }
@@ -173,11 +164,13 @@ internal fun SettingsSectionTitle(title: String) {
 @Composable
 fun SettingsGroup(
     title: String,
+    footer: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SettingsSectionTitle(title)
         SettingsGroupedList(content = content)
+        footer?.let { SettingsFooter(it) }
     }
 }
 
@@ -186,40 +179,72 @@ internal fun SettingsGroupedList(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    GlasmioGroupedList(modifier) {
-        CompositionLocalProvider(LocalSettingsGroup provides true) { content() }
-    }
+    GlasmioGroupedList(modifier = modifier, content = content)
 }
 
-/** Custom settings rows use the same group-boundary separator rule as library list rows. */
 @Composable
-internal fun SettingsCard(
+internal fun SettingsOptionIcon(systemName: String) {
+    SfIcon(
+        systemName,
+        contentDescription = null,
+        size = 24.dp,
+        tint = LocalGlassColors.current.accent,
+    )
+}
+
+@Composable
+internal fun SettingsFooter(text: String) {
+    Text(
+        text,
+        modifier = Modifier.padding(horizontal = 16.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+internal fun SettingsSliderRow(
+    title: String,
+    symbol: String? = null,
+    description: String? = null,
+    valueLabel: String? = null,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    content: @Composable BoxScope.() -> Unit,
+    slider: @Composable () -> Unit,
 ) {
-    if (!LocalSettingsGroup.current) {
-        GlasmioCard(modifier = modifier, onClick = onClick, content = content)
-        return
-    }
     val colors = LocalGlassColors.current
-    Box(
-        modifier = modifier
-            .glasmioGroupedListSeparator(colors.separator, horizontalInset = 16.dp)
-            .then(
-                if (onClick != null) Modifier.clickable(
-                    interactionSource = null,
-                    indication = null,
-                    role = Role.Button,
-                    onClick = onClick,
-                ) else Modifier,
-            ),
-    ) {
-        CompositionLocalProvider(
-            LocalContentColor provides colors.content,
-            LocalGlassContentColor provides colors.content,
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            content()
+            if (symbol != null) {
+                Box(Modifier.width(30.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                    SettingsOptionIcon(symbol)
+                }
+            }
+            Column(
+                Modifier.weight(1f)
+                    .glasmioGroupedListSeparator(colors.separator)
+                    .padding(top = 12.dp)
+                    .heightIn(min = if (symbol == null) 0.dp else 24.dp),
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                if (valueLabel == null) {
+                    Text(title, style = IosTypography.body)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, Modifier.weight(1f).padding(end = 12.dp), style = IosTypography.body)
+                        Text(valueLabel, style = IosTypography.subheadline, color = colors.secondaryContent)
+                    }
+                }
+                if (description != null) {
+                    Text(description, style = IosTypography.subheadline, color = colors.secondaryContent)
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth()) {
+            slider()
         }
     }
 }
@@ -233,25 +258,20 @@ internal fun <T> SettingsChoice(
     valueLabel: @Composable (T) -> String,
     onSelected: (T) -> Unit,
     enabled: Boolean = true,
-) {
-    SettingsCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .alpha(if (enabled) 1f else 0.38f).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SfIcon(systemName, null)
-            Text(stringResource(titleRes), modifier = Modifier.weight(1f).padding(horizontal = 13.dp, vertical = 14.dp))
-            GlasmioPopUpButton(
-                selected = selected,
-                items = values,
-                onSelected = onSelected,
-                label = valueLabel,
-                enabled = enabled,
-            )
-        }
-    }
-}
+) = GlasmioListRow(
+    title = stringResource(titleRes),
+    systemName = systemName,
+    enabled = enabled,
+    trailing = {
+        GlasmioPopUpButton(
+            selected = selected,
+            items = values,
+            onSelected = onSelected,
+            label = valueLabel,
+            enabled = enabled,
+        )
+    },
+)
 
 @Composable
 private fun SettingsEntry(

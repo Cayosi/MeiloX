@@ -42,7 +42,7 @@ import com.ljyh.mei.constants.BetaUpdatesEnabledKey
 import com.ljyh.mei.constants.DevModeKey
 import com.ljyh.mei.constants.Github
 import io.github.neoruaa.glasmio.ui.GlasmioIconButton
-import com.ljyh.mei.ui.component.MeiloXSwitch
+import com.ljyh.mei.ui.screen.setting.SettingsToggleRow
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
@@ -116,18 +116,12 @@ fun AboutScreen(viewModel: AboutViewModel = hiltViewModel()) {
                         stringResource(R.string.about_check_updates)
                     },
                 ) { viewModel.checkForUpdates() }
-                GlasmioListRow(
+                SettingsToggleRow(
                     title = stringResource(R.string.about_check_beta_updates),
-                    systemName = "moon",
+                    symbol = "moon",
+                    checked = betaUpdatesEnabled,
+                    onCheckedChange = viewModel::setBetaUpdatesEnabled,
                     enabled = !isCheckingUpdate && !isSavingBetaPreference,
-                    onClick = { viewModel.setBetaUpdatesEnabled(!betaUpdatesEnabled) },
-                    trailing = {
-                        MeiloXSwitch(
-                            checked = betaUpdatesEnabled,
-                            onCheckedChange = viewModel::setBetaUpdatesEnabled,
-                            enabled = !isCheckingUpdate && !isSavingBetaPreference,
-                        )
-                    },
                 )
             }
         }

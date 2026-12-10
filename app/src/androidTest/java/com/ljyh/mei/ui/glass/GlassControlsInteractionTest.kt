@@ -109,6 +109,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -157,8 +158,11 @@ import io.github.neoruaa.glasmio.glass.InteractiveHighlight
 import com.ljyh.mei.ui.screen.main.library.component.LibraryCollectionRefresh
 import com.ljyh.mei.ui.component.MeiloXProgressIndicator
 import com.ljyh.mei.ui.component.MeiloXSwitch
-import com.ljyh.mei.ui.screen.setting.SettingsCard
-import com.ljyh.mei.ui.screen.setting.SettingsGroupedList
+import com.ljyh.mei.ui.screen.setting.SettingsGroup
+import com.ljyh.mei.ui.screen.setting.SettingsSliderRow
+import com.ljyh.mei.ui.screen.setting.SettingsToggleRow
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioSlider
 import com.ljyh.mei.ui.screen.social.privateConversationItems
 import com.ljyh.mei.ui.screen.social.IosMessageBubble
 import com.ljyh.mei.ui.screen.social.MessageResourceCard
@@ -340,15 +344,15 @@ class GlassControlsInteractionTest {
                     ),
                 ) {
                     Column(Modifier.width(240.dp).background(Color.Black)) {
-                        SettingsGroupedList {
+                        SettingsGroup("Main") {
                             if (showFirst.value) {
-                                SettingsCard(Modifier.fillMaxWidth().height(52.dp).testTag("settingsFirst")) {}
+                                GlasmioListRow("First", modifier = Modifier.testTag("settingsFirst"))
                             }
-                            SettingsCard(Modifier.fillMaxWidth().height(52.dp).testTag("settingsSecond")) {}
+                            GlasmioListRow("Second", modifier = Modifier.testTag("settingsSecond"))
                         }
                         Text("Footer", Modifier.testTag("settingsFooter"))
-                        SettingsGroupedList {
-                            SettingsCard(Modifier.fillMaxWidth().height(52.dp).testTag("nextGroupFirst")) {}
+                        SettingsGroup("Another group") {
+                            GlasmioListRow("Third", subtitle = "Description", modifier = Modifier.testTag("nextGroupFirst"))
                         }
                     }
                 }
@@ -362,6 +366,9 @@ class GlassControlsInteractionTest {
             assertEquals("Only an internal row boundary has a separator: $tag", visible, separatorVisible)
         }
         compose.waitForIdle()
+        compose.onNodeWithTag("settingsFirst").assertHeightIsEqualTo(52.dp)
+        compose.onNodeWithTag("settingsSecond").assertHeightIsEqualTo(52.dp)
+        compose.onNodeWithTag("nextGroupFirst").assertHeightIsAtLeast(68.dp)
         assertTopSeparator("settingsFirst", false)
         assertTopSeparator("settingsSecond", true)
         assertTopSeparator("nextGroupFirst", false)
@@ -371,6 +378,64 @@ class GlassControlsInteractionTest {
         assertTopSeparator("settingsSecond", false)
         assertTopSeparator("nextGroupFirst", false)
         compose.onNodeWithTag("settingsFooter").assertIsDisplayed()
+    }
+
+    @Test
+    fun appSettingsKeepSwitchInputLocalAndPlaceSlidersBelowTheRowHeader() {
+        val density = Density(2.625f, fontScale = 1f)
+        var switchClicks = 0
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalDensity provides density) {
+                    Box(Modifier.width(220.dp)) {
+                        SettingsGroup("Options") {
+                            SettingsToggleRow(
+                                "Enable", "gearshape", true, { switchClicks++ },
+                                modifier = Modifier.testTag("compactSwitch"),
+                            )
+                            SettingsToggleRow(
+                                title = "A long preference label that wraps on narrow screens",
+                                symbol = "gearshape",
+                                checked = true,
+                                onCheckedChange = {},
+                                modifier = Modifier.testTag("wrappingSwitch"),
+                            )
+                            SettingsSliderRow(
+                                title = "Spacing", symbol = "arrow.up", valueLabel = "4 dp",
+                                description = "Fine tune spacing",
+                                modifier = Modifier.testTag("sliderPreference"),
+                            ) {
+                                GlasmioSlider(.4f, {}, Modifier.testTag("optionSlider"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+        val rowHeight = with(density) { 52.dp.roundToPx() }.toFloat()
+        assertEquals(rowHeight, bounds("compactSwitch").height, 0.1f)
+        assertTrue(bounds("wrappingSwitch").height > rowHeight)
+        compose.onNodeWithTag("compactSwitch").performTouchInput {
+            click(Offset(width * .32f, center.y))
+            click(Offset(width * .53f, height * .2f))
+        }
+        compose.runOnIdle { assertEquals(0, switchClicks) }
+        compose.onNodeWithContentDescription("Enable").performClick()
+        compose.runOnIdle { assertEquals(1, switchClicks) }
+        val row = bounds("sliderPreference")
+        val slider = bounds("optionSlider")
+        val description = compose.onNodeWithText("Fine tune spacing").fetchSemanticsNode().boundsInRoot
+        val inset = with(density) { 16.dp.roundToPx() }.toFloat()
+        val leadingSpace = with(density) { 30.dp.roundToPx() + 12.dp.roundToPx() }
+        val bottomInset = with(density) { 12.dp.roundToPx() }.toFloat()
+        assertEquals(inset + leadingSpace, description.left - row.left, 0.1f)
+        assertEquals(inset, slider.left - row.left, 0.1f)
+        assertEquals(inset, row.right - slider.right, 0.1f)
+        assertEquals(description.bottom, slider.top, 0.1f)
+        assertEquals(bottomInset, row.bottom - slider.bottom, 0.1f)
+        assertTrue(row.height > rowHeight)
     }
 
     @Test

@@ -1,7 +1,7 @@
 diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.kt b/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.kt
 --- a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.kt
 +++ b/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.kt
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,7 @@ import io.github.neoruaa.glasmio.icons.*
  import android.graphics.RenderEffect as AndroidRenderEffect
  import android.graphics.Shader
  import android.os.Build
@@ -9,25 +9,25 @@ diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.k
  import androidx.compose.foundation.background
  import androidx.compose.foundation.basicMarquee
  import androidx.compose.foundation.clickable
-@@ -40,6 +41,7 @@
- import androidx.compose.runtime.mutableIntStateOf
+@@ -42,6 +43,7 @@ import androidx.compose.runtime.mutableIntStateOf
  import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberUpdatedState
  import androidx.compose.runtime.setValue
 +import androidx.compose.runtime.staticCompositionLocalOf
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.draw.drawWithCache
-@@ -71,6 +73,9 @@
+@@ -73,6 +75,9 @@ import io.github.neoruaa.glasmio.glass.render.effects.blur
  import com.kyant.shapes.Capsule
  import kotlinx.coroutines.flow.first
- 
+
 +@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 +val LocalGlasmioToolbarHorizontalPadding = staticCompositionLocalOf { IosPageHorizontalPadding }
 +
  /** Shared vertical allocation for page and primary-sidebar toolbars. */
  object GlasmioToolbarDefaults {
      val Height = 62.dp
-@@ -200,6 +205,7 @@
+@@ -202,6 +207,7 @@ fun GlasmioTopBar(
      actionsSeparationProgress: Float? = null,
  ) {
      val progressProvider = collapseProgressProvider ?: { collapseProgress }
@@ -35,7 +35,7 @@ diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.k
      val navigationContent: @Composable RowScope.() -> Unit = {
          CompositionLocalProvider(LocalGlasmioTopBarAnchorSide provides Alignment.Start) { navigation?.invoke() }
      }
-@@ -212,7 +218,7 @@
+@@ -214,7 +220,7 @@ fun GlasmioTopBar(
          LocalContentColor provides LocalGlassColors.current.content,
      ) {
          when (style) {
@@ -44,7 +44,7 @@ diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.k
                  Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
                      Box(Modifier.weight(1f)) {
                          GlasmioToolbarActionGroup(style = navigationStyle, content = navigationContent)
-@@ -229,7 +235,7 @@
+@@ -231,7 +237,7 @@ fun GlasmioTopBar(
                  }
              }
              GlasmioTopBarStyle.CompactLargeTitle -> Row(
@@ -53,7 +53,7 @@ diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.k
                  verticalAlignment = Alignment.CenterVertically,
              ) {
                  GlasmioToolbarTitle(
-@@ -267,7 +273,7 @@
+@@ -269,7 +275,7 @@ fun GlasmioTopBar(
                          textMeasurer.measure(AnnotatedString(it), subtitleStyle, maxLines = 1, softWrap = false).size.width
                      }
                  }
@@ -65,7 +65,7 @@ diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosToolbars.k
 diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioAdaptiveNavigation.kt b/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioAdaptiveNavigation.kt
 --- a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioAdaptiveNavigation.kt
 +++ b/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioAdaptiveNavigation.kt
-@@ -47,6 +47,7 @@
+@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.IntSize
  import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.isSpecified
  import androidx.core.view.doOnPreDraw
@@ -73,7 +73,7 @@ diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/G
  import io.github.neoruaa.glasmio.core.LocalGlassColors
  import io.github.neoruaa.glasmio.core.LocalGlassAppearance
  import io.github.neoruaa.glasmio.glass.render.backdrops.layerBackdrop
-@@ -61,6 +62,7 @@
+@@ -61,6 +62,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioSidebarMorphSurface
  import io.github.neoruaa.glasmio.ui.GlasmioToolbarDefaults
  import io.github.neoruaa.glasmio.ui.LocalGlasmioAlignMenusToToolbarEdge
  import io.github.neoruaa.glasmio.ui.LocalGlasmioSidebarPressReset
@@ -81,7 +81,7 @@ diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/G
  import kotlin.math.roundToInt
  import kotlin.math.exp
  import kotlin.math.abs
-@@ -353,8 +355,12 @@
+@@ -354,8 +356,12 @@ fun GlasmioAdaptiveNavigationScaffold(
      DisposableEffect(state, layout) {
          onDispose { state.tabBarBounds.value = null }
      }
@@ -97,10 +97,10 @@ diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/G
 diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioNavigationScaffold.kt b/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioNavigationScaffold.kt
 --- a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioNavigationScaffold.kt
 +++ b/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioNavigationScaffold.kt
-@@ -214,11 +214,6 @@
- 
+@@ -214,11 +214,6 @@ private class PageTitleRegistry {
+
  private val LocalPageTitles = staticCompositionLocalOf<PageTitleRegistry?> { null }
- 
+
 -@Composable
 -private fun navigationHeaderHorizontalMargin(): Dp =
 -    if (usesHorizontalNavigationBar()) GlasmioAdaptiveNavigationDefaults.HorizontalLayoutSideMargin
@@ -109,7 +109,7 @@ diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/G
  /**
   * Place after a page's body inside its navigation entry. The title follows that page's transform,
   * while its space is reserved from that entry's measured button endpoints, not the shared morph.
-@@ -258,7 +253,7 @@
+@@ -258,7 +253,7 @@ fun GlasmioPageTitle(entryKey: Any, modifier: Modifier = Modifier) {
          }
      }
      val colors = spec.colors ?: LocalGlassColors.current
@@ -118,30 +118,32 @@ diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/G
      CompositionLocalProvider(LocalGlassColors provides colors, LocalContentColor provides colors.content) {
          BoxWithConstraints(modifier.fillMaxWidth().glasmioAdaptiveContent()
              .windowInsetsPadding(WindowInsets.glasmioPageHeaderInsets)
-@@ -714,7 +709,7 @@
+@@ -714,7 +709,7 @@ private fun GlasmioNavigationHeader(
      val searchVisible by remember(searchGroups.map { it.search }) {
          derivedStateOf { searchGroups.any { it.search!!.configuration.value.active || it.search.progress.value > 0f } }
      }
 -    val horizontalMargin = if (hasTopBar) IosPageHorizontalPadding else navigationHeaderHorizontalMargin()
 +    val horizontalMargin = if (hasTopBar) IosPageHorizontalPadding else LocalGlasmioToolbarHorizontalPadding.current
+     val searchHeight = LocalGlassDimensions.current.iconButtonSize
      // Retained groups are disposed only after their own tracks settle, not when the body ends.
      CompositionLocalProvider(LocalContentColor provides LocalGlassColors.current.content) {
-         Box(modifier.height(if (searchVisible) GlasmioAdaptiveNavigationDefaults.SearchTopPadding + 48.dp else GlasmioToolbarDefaults.Height)
 diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioHeaderSearch.kt b/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioHeaderSearch.kt
 --- a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioHeaderSearch.kt
 +++ b/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/GlasmioHeaderSearch.kt
-@@ -17,7 +17,7 @@
+@@ -17,9 +17,9 @@ import androidx.compose.ui.platform.testTag
  import androidx.compose.ui.text.input.TextFieldValue
  import androidx.compose.ui.unit.Constraints
  import androidx.compose.ui.unit.dp
 -import io.github.neoruaa.glasmio.core.IosPageHorizontalPadding
-+import io.github.neoruaa.glasmio.ui.LocalGlasmioToolbarHorizontalPadding
+ import io.github.neoruaa.glasmio.core.LocalGlassDimensions
  import io.github.neoruaa.glasmio.ui.GlasmioSearchToolbar
++import io.github.neoruaa.glasmio.ui.LocalGlasmioToolbarHorizontalPadding
  import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionHost
  import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
-@@ -85,7 +85,7 @@
-     val source = state.sourceBounds ?: return
+ import io.github.neoruaa.glasmio.icons.LocalSfToolbarSymbols
+@@ -87,7 +87,7 @@ internal fun GlasmioHeaderSearchLayer(group: GlasmioHeaderGroup, originInWindow:
      val density = LocalDensity.current
+     val controlHeight = LocalGlassDimensions.current.iconButtonSize
      // The header already reserves sidebar space. Apply the remaining safe area to the target.
 -    val horizontalInsets = glasmioPageHorizontalInsets(extraHorizontalPadding = IosPageHorizontalPadding * 2)
 +    val horizontalInsets = glasmioPageHorizontalInsets(extraHorizontalPadding = LocalGlasmioToolbarHorizontalPadding.current * 2)
@@ -151,7 +153,7 @@ diff --git a/glasmio-scaffold/src/main/java/io/github/neoruaa/glasmio/scaffold/G
 diff --git a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosMenus.kt b/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosMenus.kt
 --- a/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosMenus.kt
 +++ b/glasmio-ui/src/main/java/io/github/neoruaa/glasmio/ui/IosMenus.kt
-@@ -803,7 +803,13 @@
+@@ -805,7 +805,13 @@ fun GlasmioMenu(
                  if (usesAnchorMorph) sourceAnchor.retainOpeningPress()
                  positionAnchorBounds = if (usesLayoutAnchor) {
                      snapshotFlow { sourceAnchor.layoutBounds?.takeUnless { it.isEmpty } }.first { it != null }

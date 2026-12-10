@@ -8,7 +8,9 @@ import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,8 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -37,7 +37,6 @@ import com.ljyh.mei.AppContext
 import com.ljyh.mei.R
 import com.ljyh.mei.mcp.McpStatus
 import com.ljyh.mei.mcp.canAccessMcpLan
-import com.ljyh.mei.ui.component.MeiloXSwitch
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
@@ -108,12 +107,8 @@ internal fun LocalMcpSettings() {
                 }
             }
             if (settings.allowLan) {
-                Text(
-                    stringResource(R.string.mcp_lan_description),
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalGlassColors.current.secondaryContent,
-                )
+                Spacer(Modifier.height(8.dp))
+                SettingsFooter(stringResource(R.string.mcp_lan_description))
             }
         }
         item {
@@ -206,10 +201,11 @@ private fun McpStatusBadge(status: McpStatus) {
 
 @Composable
 private fun McpToggle(title: Int, checked: Boolean, setChecked: (Boolean) -> Unit) {
-    val label = stringResource(title)
-    GlasmioListRow(
-        title = label,
-        trailing = { MeiloXSwitch(checked, setChecked, Modifier.semantics { contentDescription = label }) },
+    SettingsToggleRow(
+        title = stringResource(title),
+        symbol = null,
+        checked = checked,
+        onCheckedChange = setChecked,
     )
 }
 

@@ -1,9 +1,9 @@
 # Glasmio integration
 
-MeiloX uses [Glasmio `0bffc60`](https://github.com/NEORUAA/Glasmio/commit/0bffc60d9bc5cae0d3ece5b289580615c29bba49)
+MeiloX uses [Glasmio `bf1737a`](https://github.com/NEORUAA/Glasmio/commit/bf1737a30857abbab9b92516d003aa07d0a409fc)
 for the source build. Check out that revision in `../Glasmio` or set
 `glasmio.sourceDir` to a separate copy. The source build applies the MeiloX
-menu, settings switch, horizontal toolbar, and inline accessory patches to its generated copy of Glasmio.
+menu, settings rows, horizontal toolbar, and inline accessory patches to its generated copy of Glasmio.
 Its loading indicators use the steady rotation from pull-to-refresh, exposed by
 `GlasmioProgressIndicator` in [Glasmio `58b9221`](https://github.com/NEORUAA/Glasmio/commit/58b92215a9188a281c6b248cc9fadd0b55ccb5e9).
 Recording, materials and effects use Glasmio's renderer and public API under
@@ -132,13 +132,15 @@ changing that effective policy recreates the Activity's material layers. Unsuppo
 displays retain SDR output. Sheet content controls and their menus use a sheet-owned
 sampling source. Buttons retain the sheet toolbar's regular navigation material and interaction physics.
 
-Grouped switches in Appearance, Playback, and Lyrics use `GlasmioSwitchPreference`
-in the source build. Only the switch handles taps, and its checked tint follows
-the current theme accent. Standalone switches use `MeiloXSwitch`. Custom grouped rows use
-`SettingsGroupedList` and `SettingsCard`, which apply Glasmio's edge-aware separator
-modifier instead of treating a standalone card as a grouped row.
-Standard disclosure rows use `GlasmioListRow`; media rows retain their artwork layout
-and match the library's disclosure glyph metrics and RTL behavior. Alerts retain
+Settings use framed `GlasmioGroupedList` sections and 16 dp horizontal row insets.
+Compact navigation, choice, and switch rows are 52 dp. Settings symbols use Glasmio's
+default 24 dp size and regular weight. Switch input belongs to the switch itself.
+Preference rows grow to fit wrapped titles and descriptions. Sliders span the row's
+16 dp insets immediately below the icon and labels, with 12 dp of padding below the slider.
+Group footers sit 8 dp below the frame and align with plain row text. Tab-order dividers start at the
+label and end 16 dp from the group edge.
+The Apple Music library categories, including Followed Artists, use borderless rows
+with zero outer horizontal padding and 16 dp horizontal content insets. Alerts retain
 their payload while `visible` becomes false, and sheets use the shared dismissal
 controller so success and cancellation preserve the native exit animation.
 

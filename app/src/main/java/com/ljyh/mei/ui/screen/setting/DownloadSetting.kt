@@ -1,18 +1,18 @@
 package com.ljyh.mei.ui.screen.setting
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -25,7 +25,6 @@ import com.ljyh.mei.constants.DownloadQuality
 import com.ljyh.mei.constants.DownloadQualityKey
 import io.github.neoruaa.glasmio.glass.GlassEmphasis
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
-import com.ljyh.mei.ui.component.MeiloXSwitch
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
 import io.github.neoruaa.glasmio.ui.GlasmioStepper
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
@@ -77,39 +76,36 @@ fun DownloadSetting() {
         item {
             SettingsGroup(stringResource(R.string.download_quality)) {
                 DownloadQuality.entries.forEach { quality ->
-                    DownloadQualityCard(quality = quality, selected = quality == downloadQuality, onClick = { onDownloadQualityChange(quality) })
+                    DownloadQualitySelectionRow(quality = quality, selected = quality == downloadQuality, onClick = { onDownloadQualityChange(quality) })
                 }
             }
         }
         item {
             SettingsGroup(stringResource(R.string.automatic_cache)) {
-                SettingsCard(Modifier.fillMaxWidth(), onClick = { onAutomaticCacheChange(!automaticCache) }) {
-                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SfIcon("arrow.down.circle", null)
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.automatic_cache_by_play_count))
-                            Text(stringResource(R.string.automatic_cache_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        MeiloXSwitch(automaticCache, onAutomaticCacheChange)
-                    }
-                }
+                SettingsToggleRow(
+                    title = stringResource(R.string.automatic_cache_by_play_count),
+                    symbol = "arrow.down.circle",
+                    description = stringResource(R.string.automatic_cache_description),
+                    checked = automaticCache,
+                    onCheckedChange = onAutomaticCacheChange,
+                )
             }
         }
         if (automaticCache) {
             item {
                 SettingsGroup(stringResource(R.string.automatic_cache_threshold)) {
-                    SettingsCard(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.automatic_cache_count, threshold), modifier = Modifier.weight(1f))
+                    GlasmioListRow(
+                        title = stringResource(R.string.automatic_cache_count, threshold),
+                        trailing = {
                             GlasmioStepper(value = threshold, onValueChange = onThresholdChange, range = 1..100)
-                        }
-                    }
+                        },
+                    )
                 }
             }
             item {
                 SettingsGroup(stringResource(R.string.automatic_cache_quality)) {
                     DownloadQuality.entries.forEach { quality ->
-                        DownloadQualityCard(quality = quality, selected = quality == automaticQuality, onClick = { onAutomaticQualityChange(quality) })
+                        DownloadQualitySelectionRow(quality = quality, selected = quality == automaticQuality, onClick = { onAutomaticQualityChange(quality) })
                     }
                 }
             }
@@ -118,28 +114,25 @@ fun DownloadSetting() {
 }
 
 @Composable
-private fun DownloadQualityCard(
+private fun DownloadQualitySelectionRow(
     quality: DownloadQuality,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    SettingsCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SfIcon(if (selected) "checkmark.circle.fill" else "circle", null)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(quality.label)
-                Text(
-                    quality.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    GlasmioListRow(
+        title = quality.label,
+        subtitle = quality.description,
+        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        trailing = {
+            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                if (selected) {
+                    SfIcon(
+                        "checkmark", contentDescription = null, size = 22.dp, fontSize = 17.sp,
+                        weight = FontWeight(590), tint = LocalGlassColors.current.accent,
+                        fontFeatureSettings = "", fitGlyphToBounds = false,
+                    )
+                }
             }
-        }
-    }
+        },
+    )
 }

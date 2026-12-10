@@ -1,12 +1,8 @@
 package com.ljyh.mei.ui.screen.setting
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -66,11 +61,9 @@ import com.ljyh.mei.constants.ProgressBarStyle
 import com.ljyh.mei.constants.ProgressBarStyleKey
 import io.github.neoruaa.glasmio.ui.GlasmioSlider
 import com.ljyh.mei.ui.component.MeiloXSwitch
-import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.ui.GlasmioColorPicker
 import io.github.neoruaa.glasmio.ui.GlasmioColorPickerLabels
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
-import io.github.neoruaa.glasmio.core.IosTypography
 import com.ljyh.mei.ui.local.LocalAppPreferences
 import com.ljyh.mei.ui.local.LocalNavController
 import com.ljyh.mei.ui.local.LocalPlayerAwareWindowInsets
@@ -304,39 +297,32 @@ fun AppearanceSettings() {
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingsGroup(stringResource(R.string.appearance_fluid_background)) {
-                    SettingsChoice(
-                        R.string.appearance_background_animation,
-                        "play.circle",
-                        if (shaderEffectsSupported) meshAnimationMode else MeshAnimationMode.Static,
-                        MeshAnimationMode.entries,
-                        { mode ->
-                            stringResource(
-                                when (mode) {
-                                    MeshAnimationMode.FollowPlayback -> R.string.appearance_background_follow_playback
-                                    MeshAnimationMode.Always -> R.string.appearance_background_always_flow
-                                    MeshAnimationMode.Static -> R.string.appearance_background_static
-                                },
-                            )
-                        },
-                        setMeshAnimationMode,
-                        enabled = shaderEffectsSupported,
-                    )
-                    AppearanceFloatChoice(R.string.appearance_flow_speed, "gauge.with.dots.needle.33percent", meshFlowSpeed, listOf(.05f, .1f, .15f, .25f, .5f), setMeshFlowSpeed, enabled = shaderEffectsSupported)
-                    AppearanceFloatChoice(R.string.appearance_render_scale, "eye", meshRenderScale, listOf(.25f, .5f, .75f, 1f), setMeshRenderScale, enabled = shaderEffectsSupported)
-                    AppearanceFloatChoice(R.string.appearance_beat_sensitivity, "waveform.path.ecg", meshLowFrequency, listOf(0f, .1f, .2f, .3f, .4f, .5f), setMeshLowFrequency, enabled = shaderEffectsSupported)
-                    val displayedMeshSubdivision = ((meshSubdivision.coerceIn(10, 50) + 5) / 10) * 10
-                    SettingsChoice(R.string.appearance_mesh_subdivision, "circle.grid.2x2.fill", displayedMeshSubdivision, (1..5).map { it * 10 }, { it.toString() }, setMeshSubdivision, enabled = shaderEffectsSupported)
-                }
-                if (!shaderEffectsSupported) {
-                    Text(
-                        stringResource(R.string.legacy_appearance_fluid_description),
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            SettingsGroup(
+                title = stringResource(R.string.appearance_fluid_background),
+                footer = if (shaderEffectsSupported) null else stringResource(R.string.legacy_appearance_fluid_description),
+            ) {
+                SettingsChoice(
+                    R.string.appearance_background_animation,
+                    "play.circle",
+                    if (shaderEffectsSupported) meshAnimationMode else MeshAnimationMode.Static,
+                    MeshAnimationMode.entries,
+                    { mode ->
+                        stringResource(
+                            when (mode) {
+                                MeshAnimationMode.FollowPlayback -> R.string.appearance_background_follow_playback
+                                MeshAnimationMode.Always -> R.string.appearance_background_always_flow
+                                MeshAnimationMode.Static -> R.string.appearance_background_static
+                            },
+                        )
+                    },
+                    setMeshAnimationMode,
+                    enabled = shaderEffectsSupported,
+                )
+                AppearanceFloatChoice(R.string.appearance_flow_speed, "gauge.with.dots.needle.33percent", meshFlowSpeed, listOf(.05f, .1f, .15f, .25f, .5f), setMeshFlowSpeed, enabled = shaderEffectsSupported)
+                AppearanceFloatChoice(R.string.appearance_render_scale, "eye", meshRenderScale, listOf(.25f, .5f, .75f, 1f), setMeshRenderScale, enabled = shaderEffectsSupported)
+                AppearanceFloatChoice(R.string.appearance_beat_sensitivity, "waveform.path.ecg", meshLowFrequency, listOf(0f, .1f, .2f, .3f, .4f, .5f), setMeshLowFrequency, enabled = shaderEffectsSupported)
+                val displayedMeshSubdivision = ((meshSubdivision.coerceIn(10, 50) + 5) / 10) * 10
+                SettingsChoice(R.string.appearance_mesh_subdivision, "circle.grid.2x2.fill", displayedMeshSubdivision, (1..5).map { it * 10 }, { it.toString() }, setMeshSubdivision, enabled = shaderEffectsSupported)
             }
         }
     }
@@ -372,28 +358,21 @@ private fun AppearanceLetterSpacing(savedSpacing: Float, setSpacing: (Float) -> 
     val title = stringResource(R.string.appearance_letter_spacing)
     val valueLabel = stringResource(R.string.appearance_letter_spacing_value, displayedSpacing)
 
-    SettingsCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SfIcon("textformat.size", null)
-                Text(title, Modifier.weight(1f).padding(horizontal = 13.dp))
-                Text(valueLabel, style = IosTypography.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            GlasmioSlider(
-                value = displayedSpacing,
-                onValueChange = { draftSpacing = it },
-                onValueChangeFinished = {
-                    val rounded = ((draftSpacing ?: spacing) * 10f).roundToInt() / 10f
-                    draftSpacing = rounded
-                    setSpacing(rounded)
-                },
-                valueRange = 0f..MaxInterfaceLetterSpacing,
-                modifier = Modifier.padding(horizontal = 10.dp).semantics {
-                    contentDescription = title
-                    stateDescription = valueLabel
-                },
-            )
-        }
+    SettingsSliderRow(title = title, symbol = "textformat.size", valueLabel = valueLabel) {
+        GlasmioSlider(
+            value = displayedSpacing,
+            onValueChange = { draftSpacing = it },
+            onValueChangeFinished = {
+                val rounded = ((draftSpacing ?: spacing) * 10f).roundToInt() / 10f
+                draftSpacing = rounded
+                setSpacing(rounded)
+            },
+            valueRange = 0f..MaxInterfaceLetterSpacing,
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = title
+                stateDescription = valueLabel
+            },
+        )
     }
 }
 
@@ -406,29 +385,22 @@ private fun AppearanceBottomFloatingSpacing(savedSpacing: Int, setSpacing: (Int)
     val title = stringResource(R.string.appearance_bottom_floating_extra_spacing)
     val valueLabel = stringResource(R.string.appearance_bottom_floating_extra_spacing_value, displayedSpacing)
 
-    SettingsCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SfIcon("arrow.up", null)
-                Text(title, Modifier.weight(1f).padding(horizontal = 13.dp))
-                Text(valueLabel, style = IosTypography.subheadline, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            GlasmioSlider(
-                value = displayedSpacing.toFloat(),
-                onValueChange = { draftSpacing = it.roundToInt().coerceIn(0, MaxBottomFloatingContentExtraSpacing) },
-                onValueChangeFinished = { setSpacing(draftSpacing ?: spacing) },
-                valueRange = 0f..MaxBottomFloatingContentExtraSpacing.toFloat(),
-                modifier = Modifier.padding(horizontal = 10.dp).semantics {
-                    contentDescription = title
-                    stateDescription = valueLabel
-                },
-            )
-            Text(
-                stringResource(R.string.appearance_bottom_floating_extra_spacing_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    SettingsSliderRow(
+        title = title,
+        symbol = "arrow.up",
+        description = stringResource(R.string.appearance_bottom_floating_extra_spacing_description),
+        valueLabel = valueLabel,
+    ) {
+        GlasmioSlider(
+            value = displayedSpacing.toFloat(),
+            onValueChange = { draftSpacing = it.roundToInt().coerceIn(0, MaxBottomFloatingContentExtraSpacing) },
+            onValueChangeFinished = { setSpacing(draftSpacing ?: spacing) },
+            valueRange = 0f..MaxBottomFloatingContentExtraSpacing.toFloat(),
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = title
+                stateDescription = valueLabel
+            },
+        )
     }
 }
 

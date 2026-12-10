@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +56,6 @@ import coil3.compose.AsyncImage
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.R
 import com.ljyh.mei.constants.PodcastsEnabledKey
-import com.ljyh.mei.constants.HomeRowHorizontalPadding
 import com.ljyh.mei.constants.homeCardSpacing
 import com.ljyh.mei.constants.homePlaylistCardSize
 import io.github.neoruaa.glasmio.ui.GlasmioButton
@@ -64,6 +64,7 @@ import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
 import com.ljyh.mei.ui.navigation.MeiloXPinnedListPage
 import io.github.neoruaa.glasmio.scaffold.GlasmioHeaderAction
+import io.github.neoruaa.glasmio.core.IosPageHorizontalPadding
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.icons.SfIcon
@@ -138,14 +139,14 @@ fun SharedSearchLandingScreen(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val categorySpacing = if (isLandscape) 16.dp else 12.dp
         val categoryColumns = if (isLandscape) {
-            ((maxWidth - 32.dp + categorySpacing) / (164.dp + categorySpacing)).toInt().coerceIn(2, 5)
+            ((maxWidth - IosPageHorizontalPadding * 2 + categorySpacing) / (164.dp + categorySpacing)).toInt().coerceIn(2, 5)
         } else 2
         MeiloXPinnedListPage(
             title = stringResource(R.string.app_tab_search),
             bottomPadding = 0.dp,
             bottomPaddingValues = bottomPaddingValues,
             horizontalContentPadding = 0.dp,
-            largeTitleHorizontalPadding = 16.dp,
+            largeTitleHorizontalPadding = IosPageHorizontalPadding,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             actions = { listOfNotNull(sourceAction?.invoke()) },
             onNavigateBack = onNavigateBack,
@@ -171,10 +172,10 @@ fun SharedSearchLandingScreen(
             if (hotSearches.isNotEmpty()) {
                 item(key = "hot-searches") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.search_hot_queries), Modifier.padding(horizontal = 16.dp),
+                        Text(stringResource(R.string.search_hot_queries), Modifier.padding(horizontal = IosPageHorizontalPadding),
                             style = IosTypography.title2, fontWeight = FontWeight.Bold, color = colors.content)
                         LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            contentPadding = PaddingValues(horizontal = IosPageHorizontalPadding),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth().swipeBackExcluded(),
                         ) {
@@ -196,7 +197,8 @@ fun SharedSearchLandingScreen(
                     style = IosTypography.title2,
                     fontWeight = FontWeight.Bold,
                     color = colors.content,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = IosPageHorizontalPadding)
+                        .fillMaxWidth().testTag("MeiloXSearchLandingContent"),
                 )
             }
             if (state.loading && state.discovery == null) {
@@ -204,7 +206,7 @@ fun SharedSearchLandingScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 32.dp),
+                            .padding(horizontal = IosPageHorizontalPadding, vertical = 32.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         MeiloXProgressIndicator()
@@ -214,7 +216,7 @@ fun SharedSearchLandingScreen(
             if (state.error) {
                 item(key = "error") {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = IosPageHorizontalPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -235,7 +237,7 @@ fun SharedSearchLandingScreen(
                 item(key = "recommendations") {
                     LazyRow(
                         modifier = Modifier.fillMaxWidth().glasmioHorizontalEdgeToEdge().swipeBackExcluded(),
-                        contentPadding = glasmioHorizontalContentPadding(PaddingValues(horizontal = HomeRowHorizontalPadding)),
+                        contentPadding = glasmioHorizontalContentPadding(PaddingValues(horizontal = IosPageHorizontalPadding)),
                         horizontalArrangement = Arrangement.spacedBy(homeCardSpacing(isLandscape)),
                     ) {
                         items(discovery.recommendations, key = SearchRecommendation::id) { playlist ->
@@ -252,7 +254,7 @@ fun SharedSearchLandingScreen(
                     style = IosTypography.title2,
                     fontWeight = FontWeight.Bold,
                     color = colors.content,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = IosPageHorizontalPadding, vertical = 8.dp),
                 )
             }
             items(
@@ -260,7 +262,7 @@ fun SharedSearchLandingScreen(
                 key = { row -> row.joinToString("-") { it.id } },
             ) { row ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = IosPageHorizontalPadding),
                     horizontalArrangement = Arrangement.spacedBy(categorySpacing),
                 ) {
                     row.forEach { category ->
@@ -302,7 +304,7 @@ internal fun SearchHistorySection(
     onClear: () -> Unit,
 ) {
     val colors = LocalGlassColors.current
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = IosPageHorizontalPadding)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.search_history_title), Modifier.weight(1f),
                 style = IosTypography.title2, fontWeight = FontWeight.Bold, color = colors.content)

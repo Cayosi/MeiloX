@@ -49,7 +49,7 @@ if (providers.gradleProperty("glasmio.source").orNull == "true") {
     // Apply app-specific adaptations to the generated copy.
     val patches = listOf(
         file("gradle/patches/glasmio-player-menu-motion.patch"),
-        file("gradle/patches/glasmio-settings-switch.patch"),
+        file("gradle/patches/glasmio-settings-rows.patch"),
         file("gradle/patches/glasmio-horizontal-toolbar.patch"),
         file("gradle/patches/glasmio-horizontal-accessory.patch"),
     )

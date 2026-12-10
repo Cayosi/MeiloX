@@ -784,20 +784,23 @@ fun SourceLibraryScreen(
         } else if (defaultPage == LibraryPage.History && preferences?.get(ListeningHistoryEnabledKey) != false) Screen.History.navigate(nav)
     }
     if (categoryOverview) {
+        val categories = if (LibraryCollection.FOLLOWED_ARTISTS in available) overviewPages + LibraryPage.Artists else overviewPages
         MeiloXPinnedListPage(title = stringResource(R.string.app_tab_library), bottomPadding = bottom,
-            horizontalContentPadding = 6.dp, largeTitleHorizontalPadding = 14.dp,
+            horizontalContentPadding = 0.dp, largeTitleHorizontalPadding = 20.dp,
             verticalArrangement = Arrangement.spacedBy(0.dp), backgroundColor = if (colors.isDark) colors.groupedBackground else Color.White,
             onNavigateBack = if (isNavigationTab) null else ({ nav.navigateUp() }), actions = { listOfNotNull(
                 sourceOptionsHeaderAction("source-library-provider", "music.note.list", stringResource(R.string.source_choose), selectedId, choices.map { it.id to it.displayName }, viewModel::selectProvider),
                 if (isNavigationTab) globalProfileHeaderAction() else null) }) {
-            overviewPages.forEachIndexed { index, pageItem -> item("source-library-category:${pageItem.name}") {
-                GlasmioListRow(title = stringResource(pageItem.titleRes), leading = { SfIcon(pageItem.symbol, null, tint = colors.accent) },
-                    showTopSeparator = index > 0, onClick = { Screen.LibraryCategory.navigate(nav) { addPath(pageItem.name) } })
-            } }
-            if (LibraryCollection.FOLLOWED_ARTISTS in available) item("source-library-artists") {
-                GlasmioListRow(title = stringResource(R.string.library_followed_artists), systemName = "person.2",
-                    showTopSeparator = overviewPages.isNotEmpty(),
-                    onClick = { openPage(LibraryPage.Artists) })
+            categories.forEachIndexed { index, pageItem ->
+                val followedArtists = pageItem == LibraryPage.Artists
+                item(if (followedArtists) "source-library-artists" else "source-library-category:${pageItem.name}") {
+                    GlasmioListRow(
+                        title = stringResource(if (followedArtists) R.string.library_followed_artists else pageItem.titleRes),
+                        systemName = if (followedArtists) "person.2" else pageItem.symbol.systemName,
+                        showTopSeparator = index > 0,
+                        onClick = { openPage(pageItem) },
+                    )
+                }
             }
         }
         return
@@ -826,7 +829,7 @@ fun SourceLibraryScreen(
             if (category == null) item("signed-out-downloads") {
                 GlasmioGroupedList {
                     GlasmioListRow(title = stringResource(R.string.app_tab_library_downloads),
-                        leading = { SfIcon(LibraryPage.Downloads.symbol, null, tint = colors.accent) },
+                        systemName = LibraryPage.Downloads.symbol.systemName,
                         showTopSeparator = false,
                         onClick = { Screen.LibraryCategory.navigate(nav) { addPath(LibraryPage.Downloads.name) } })
                 }

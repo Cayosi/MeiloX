@@ -53,7 +53,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -106,6 +105,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -158,7 +158,9 @@ import com.ljyh.mei.ui.navigation.MeiloXVerticalScrollBar
 import com.ljyh.mei.ui.navigation.MeiloXPageEntry
 import com.ljyh.mei.ui.navigation.MeiloXNavigationScaffold
 import com.ljyh.mei.ui.navigation.MeiloXBottomNavigationBar
+import com.ljyh.mei.ui.navigation.MeiloXSearchToolbar
 import com.ljyh.mei.ui.navigation.horizontalBottomBarDimensions
+import com.ljyh.mei.ui.navigation.searchToolbarSurfaceHeight
 import com.ljyh.mei.ui.navigation.rememberMeiloXNavigationScrollState
 import com.ljyh.mei.ui.navigation.allowsBottomNavigation
 import com.ljyh.mei.ui.navigation.navigationRoute
@@ -276,9 +278,9 @@ import io.github.neoruaa.glasmio.ui.GlasmioSidebarSectionHeader
 import io.github.neoruaa.glasmio.ui.GlasmioSidebarToggleIcon
 import io.github.neoruaa.glasmio.ui.GlasmioSidebarSearchField
 import com.ljyh.mei.ui.navigation.LibraryPage
+import io.github.neoruaa.glasmio.core.IosPageHorizontalPadding
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.glass.GlassSurfaceStyle
-import io.github.neoruaa.glasmio.ui.GlasmioSearchToolbar
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionHost
 import io.github.neoruaa.glasmio.ui.GlasmioTextSelectionLabels
 import io.github.neoruaa.glasmio.ui.CompactBottomControlIconSize
@@ -846,11 +848,11 @@ class MainActivity : ComponentActivity() {
 
 
                     val searchBarFocusRequester = remember { FocusRequester() }
+                    val searchToolbarResultsSpace = searchToolbarSurfaceHeight() + searchControlSpacing
                     // Keep the anchor stable while the navigation morphs. The mini player
                     // moves inside the collapsed host with the same continuous spring.
                     val collapsedBottomReservation = when {
-                        active && !topBarMode -> navigationBottomMargin + searchToolbarSurfaceHeight -
-                            searchToolbarVerticalOffset + searchControlSpacing
+                        active && !topBarMode -> navigationBottomMargin + searchToolbarResultsSpace
                         shouldAllowNavigationBar && !topBarMode && !inlineMiniPlayer ->
                             navigationBottomMargin + bottomNavigationReservation
                         else -> navigationBottomMargin
@@ -1419,7 +1421,10 @@ class MainActivity : ComponentActivity() {
                                     )
                                     val inlineNavigationHeightState = rememberUpdatedState(horizontalBar?.height)
                                     val miniPlayerHeightState = rememberUpdatedState(miniPlayerHeight)
-                                    val landscapeTopSearchOverlayState = rememberUpdatedState(landscapeTopSearchOverlay)
+                                    val landscapeSearchHeaderOffset = rememberUpdatedState(
+                                        if (landscapeTopSearchOverlay) searchToolbarResultsSpace +
+                                            com.ljyh.mei.constants.LandscapeSearchTopAdjustment else 0.dp,
+                                    )
                                     val imeInsetsState = rememberUpdatedState(imeInsets)
                                     val saveableEntryDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
                                     val entryDecorators = remember(saveableEntryDecorator, viewModelEntryDecorator) {
@@ -1439,7 +1444,7 @@ class MainActivity : ComponentActivity() {
                                         bottomNavigationReservationState,
                                         inlineNavigationHeightState,
                                         miniPlayerHeightState,
-                                        landscapeTopSearchOverlayState,
+                                        landscapeSearchHeaderOffset,
                                         imeInsetsState,
                                     ) {
                                         val buildEntry: (NavKey) -> NavEntry<NavKey> = { route ->
@@ -1502,7 +1507,7 @@ class MainActivity : ComponentActivity() {
                                                         }
                                                     },
                                                     com.ljyh.mei.ui.navigation.LocalMeiloXSearchTopPadding provides
-                                                        if (landscapeTopSearchOverlayState.value && meiRoute.route == Screen.Search.route) 56.dp + com.ljyh.mei.constants.LandscapeSearchTopAdjustment else 0.dp,
+                                                        if (meiRoute.route == Screen.Search.route) landscapeSearchHeaderOffset.value else 0.dp,
                                                     LocalPlayerAwareWindowInsets provides
                                                         if (meiRoute.route == Screen.Search.route) entryPlayerAwareWindowInsets.union(imeInsetsState.value)
                                                         else entryPlayerAwareWindowInsets,
@@ -1720,7 +1725,9 @@ class MainActivity : ComponentActivity() {
                                                         modifier = Modifier
                                                             .fillMaxSize()
                                                             .padding(glasmioHorizontalContentPadding())
-                                                            .padding(top = windowsInsets.asPaddingValues().calculateTopPadding() + if (landscapeTopSearchOverlay) com.ljyh.mei.constants.LandscapeSearchTopPadding + 56.dp else 0.dp)
+                                                            .padding(top = windowsInsets.asPaddingValues().calculateTopPadding() +
+                                                                if (landscapeTopSearchOverlay) com.ljyh.mei.constants.LandscapeSearchTopPadding +
+                                                                    searchToolbarResultsSpace else 0.dp)
                                                             .padding(searchResultsBottomPadding),
                                                     )
                                                 }
@@ -1737,7 +1744,7 @@ class MainActivity : ComponentActivity() {
                             CompositionLocalProvider(
                                 LocalGlassBackdrop provides bottomControlsBackdrop,
                             ) {
-                                GlasmioSearchToolbar(
+                                MeiloXSearchToolbar(
                                     query = query,
                                     onQueryChange = onQueryChange,
                                     onSearch = onSearch,
@@ -1746,16 +1753,16 @@ class MainActivity : ComponentActivity() {
                                     placeholder = stringResource(R.string.search_bar_search),
                                     focusRequester = searchBarFocusRequester,
                                     autoFocus = focusSearchOnEntry,
+                                    topAligned = topBarMode,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(glasmioHorizontalContentPadding(
-                                            PaddingValues(horizontal = bottomNavigationHorizontalMargin),
-                                        ))
                                         .then(if (topBarMode) Modifier
+                                            .padding(glasmioHorizontalContentPadding())
+                                            .padding(horizontal = IosPageHorizontalPadding)
                                             .padding(windowsInsets.only(WindowInsetsSides.Top).asPaddingValues())
                                             .padding(top = com.ljyh.mei.constants.LandscapeSearchTopPadding)
-                                        else Modifier.padding(searchToolbarBottomPadding)
-                                            .offset(y = searchToolbarVerticalOffset)),
+                                        else Modifier.padding(horizontal = bottomNavigationHorizontalMargin)
+                                            .padding(searchToolbarBottomPadding)),
                                 )
                             }
                         }
@@ -2042,8 +2049,6 @@ internal fun applyPageTopInsets(
         .build()
 }
 
-private val searchToolbarSurfaceHeight = 48.dp
-private val searchToolbarVerticalOffset = 4.dp
 private val searchControlSpacing = 8.dp
 
 
@@ -2153,7 +2158,8 @@ private fun AnimatedBottomNavigationRow(
             .glasmioNavigationScrollHint(hint.progress) {
                 TransformOrigin(.5f, hint.pivotFromTop().toPx() / size.height.coerceAtLeast(1f))
             }
-            .padding(bottom = bottomMargin),
+            .padding(bottom = bottomMargin)
+            .testTag("MeiloXBottomNavigationBounds"),
     )
 }
 
