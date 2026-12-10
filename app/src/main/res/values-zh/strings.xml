@@ -626,7 +626,7 @@
     <string name="account_playlists">歌单 · %1$d</string>
     <string name="account_track_count">%1$d 首歌曲</string>
     <string name="account_level_listens">Lv.%1$d · 累计听歌 %2$d 首</string>
-    <string name="account_user_id">用户 ID %1$s</string>
+    <string name="account_user_id">用户ID %1$s</string>
     <string name="account_follows">关注</string>
     <string name="account_followers">粉丝</string>
     <string name="account_no_follows">暂无关注</string>
@@ -1049,7 +1049,7 @@
     <string name="album_subscription_load_failed">暂时无法获取专辑收藏状态，轻点重试。</string>
     <string name="album_subscription_updating">正在更新…</string>
     <!-- values-zh/listening_statistics.xml -->
-    <string name="listening_account_level_summary">Lv.%1$d · 累计听歌 %2$s 首</string>
+    <string name="listening_account_song_count">累计听歌 %1$s 首</string>
     <string name="listening_cumulative_songs">累计听歌</string>
     <string name="listening_song_count">%1$s 首</string>
     <string name="listening_account_total_context">此网易云账号的全部听歌记录</string>

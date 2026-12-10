@@ -9,7 +9,9 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.platform.LocalDensity
+import io.github.neoruaa.glasmio.ui.glasmioGroupedListRowBackground
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +40,7 @@ import com.ljyh.mei.ui.component.shimmer.ShimmerHost
 import com.ljyh.mei.ui.component.utils.rememberDeviceInfo
 import com.ljyh.mei.ui.component.playlist.AddToPlaylistSheet
 import com.ljyh.mei.ui.component.playlist.CreatePlaylistSheet
+import com.ljyh.mei.ui.component.playlist.playlistPickerCellContrast
 import com.ljyh.mei.ui.component.playlist.rememberFavoriteTrackIds
 import com.ljyh.mei.ui.component.sheet.rememberMeiloXSheetDismissal
 import com.ljyh.mei.ui.component.item.TrackMenuAnchorState
@@ -1194,13 +1197,32 @@ private fun SourcePlaylistPicker(
         if (canCreate) item("create-playlist") {
             GlasmioGroupedList(Modifier.padding(top = if (asSheet) 0.dp else 10.dp, bottom = 24.dp)) {
                 GlasmioListRow(stringResource(R.string.create_playlist_title), systemName = "plus.circle",
+                    modifier = if (asSheet) Modifier.playlistPickerCellContrast() else Modifier,
                     showTopSeparator = false, enabled = !busy && !pickerState.loading && pickerState.account != null,
                     onClick = { showCreate = true })
             }
         }
-        groupedLazyItems(playlists, key = { it.ref.playlistId }, firstItemTopPadding = if (asSheet || canCreate) 0.dp else 10.dp) { item, index ->
+        val playlistRow: @Composable (SourceItem.PlaylistItem, Int, Modifier) -> Unit = { item, index, modifier ->
             GlasmioListRow(item.title, showTopSeparator = index > 0, enabled = !busy && dismissal?.isDismissing != true,
+                modifier = modifier,
                 onClick = { viewModel.addTrackToPlaylist(item.ref, track, onAdded) })
+        }
+        if (asSheet) {
+            itemsIndexed(playlists, key = { _, item -> item.ref.playlistId }) { index, item ->
+                // Match the rounded outline of one Glasmio group without eagerly composing the list.
+                val modifier = with(LocalDensity.current) {
+                    val rowHeight = 52.dp.roundToPx()
+                    Modifier.glasmioGroupedListRowBackground(
+                        groupHeight = (playlists.size * rowHeight).toDp(),
+                        rowTop = (index * rowHeight).toDp(),
+                    )
+                }
+                playlistRow(item, index, modifier.playlistPickerCellContrast())
+            }
+        } else {
+            groupedLazyItems(playlists, key = { it.ref.playlistId }, firstItemTopPadding = if (canCreate) 0.dp else 10.dp) { item, index ->
+                playlistRow(item, index, Modifier)
+            }
         }
         sourceContentStatus(pickerState.copy(items = playlists), viewModel::refresh, viewModel::loadMore)
     }

@@ -123,7 +123,7 @@ private fun SourceSettingsAccountGroup(profile: SourceProfileState, openAccount:
         SettingsAccountEntry(profile, openAccount)
         if (profile.account != null) {
             val destinations = accountDestinations(profile.providerId, profile.featureRoutes, profile.features)
-            if (Screen.NeteaseMusician in destinations) SettingsEntry(stringResource(R.string.netease_musician), "mic") { open(Screen.NeteaseMusician) }
+            if (Screen.NeteaseMusician in destinations) SettingsEntry(stringResource(R.string.netease_musician), "person.2.badge") { open(Screen.NeteaseMusician) }
             if (Screen.AccountSecurity in destinations) SettingsEntry(stringResource(R.string.account_security), "shield") { open(Screen.AccountSecurity) }
             if ((sessionType == NeteaseSessionType.Mobile || sessionType == NeteaseSessionType.Web) &&
                 "preparePcQrLoginSecurity" in profile.features["login"].orEmpty()) {

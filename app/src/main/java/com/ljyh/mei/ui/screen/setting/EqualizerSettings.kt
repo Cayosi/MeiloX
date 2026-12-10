@@ -121,7 +121,7 @@ fun EqualizerSettings() {
             LazyRow(
                 modifier = Modifier.fillMaxWidth().glasmioHorizontalEdgeToEdge().swipeBackExcluded(),
                 contentPadding = glasmioHorizontalContentPadding(
-                    PaddingValues(start = IosPageHorizontalPadding),
+                    PaddingValues(start = IosPageHorizontalPadding, end = 16.dp),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 // The page overscroll effect clips this row's layer, including button shadows.

@@ -1044,7 +1044,7 @@
   <string name="album_subscription_load_failed">アルバムの購読を確認できませんでした。タップして再試行してください。</string>
   <string name="album_subscription_updating">更新中…</string>
   <!-- values/listening_statistics.xml -->
-  <string name="listening_account_level_summary">Lv.%1$d · %2$s 曲を視聴済み</string>
+  <string name="listening_account_song_count">%1$s 曲を視聴済み</string>
   <string name="listening_cumulative_songs">視聴した曲</string>
   <string name="listening_song_count">%1$s 曲</string>
   <string name="listening_account_total_context">この NetEase アカウントの全期間の合計</string>

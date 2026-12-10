@@ -1049,7 +1049,7 @@
     <string name="album_subscription_load_failed">Unable to check album subscription. Tap to retry.</string>
     <string name="album_subscription_updating">Updating…</string>
     <!-- values/listening_statistics.xml -->
-    <string name="listening_account_level_summary">Lv.%1$d · %2$s songs listened</string>
+    <string name="listening_account_song_count">%1$s songs listened</string>
     <string name="listening_cumulative_songs">Songs Listened</string>
     <string name="listening_song_count">%1$s songs</string>
     <string name="listening_account_total_context">All-time total for this NetEase account</string>

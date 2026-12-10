@@ -626,7 +626,7 @@
     <string name="account_playlists">歌單 · %1$d</string>
     <string name="account_track_count">%1$d 首歌曲</string>
     <string name="account_level_listens">Lv.%1$d · 累計聽歌 %2$d 首</string>
-    <string name="account_user_id">使用者 ID %1$s</string>
+    <string name="account_user_id">使用者ID %1$s</string>
     <string name="account_follows">關注</string>
     <string name="account_followers">粉絲</string>
     <string name="account_no_follows">暫無關注</string>
@@ -1049,7 +1049,7 @@
     <string name="album_subscription_load_failed">暫時無法取得專輯收藏狀態，點一下重試。</string>
     <string name="album_subscription_updating">正在更新…</string>
     <!-- values-zh-rTW/listening_statistics.xml -->
-    <string name="listening_account_level_summary">Lv.%1$d · 累計聽歌 %2$s 首</string>
+    <string name="listening_account_song_count">累計聽歌 %1$s 首</string>
     <string name="listening_cumulative_songs">累計聽歌</string>
     <string name="listening_song_count">%1$s 首</string>
     <string name="listening_account_total_context">此網易雲帳號的全部聽歌記錄</string>

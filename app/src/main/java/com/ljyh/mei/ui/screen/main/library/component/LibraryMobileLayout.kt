@@ -932,6 +932,7 @@ internal fun LazyListScope.libraryHistoryItems(
                 trackRef = item.song.trackRef,
                 hasAlternateVersion = item.song.hasAlternateVersion,
                 detail = item.playedAt?.let { DateUtils.getRelativeTimeSpanString(it).toString() },
+                detailAsSubheadline = true,
                 showTopSeparator = index > 0,
                 leading = {
                     AsyncImage(

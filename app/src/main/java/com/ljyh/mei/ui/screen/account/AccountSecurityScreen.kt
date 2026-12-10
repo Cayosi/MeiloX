@@ -67,12 +67,12 @@ fun AccountSecurityScreen(viewModel: AccountSecurityViewModel = hiltViewModel())
                     )
                     GlasmioListRow(
                         title = stringResource(R.string.account_third_party_binding),
-                        systemName = "person.2",
+                        systemName = "person.badge.shield.checkmark",
                         onClick = { Screen.AccountBindings.navigate(navController) { viewModel.providerId?.let { addQuery("providerId", it) } } },
                     )
                     GlasmioListRow(
                         title = stringResource(R.string.account_login_protection),
-                        systemName = "shield",
+                        systemName = "key.shield",
                         detail = state.data?.protectionEnabled?.let {
                             stringResource(if (it) R.string.account_enabled else R.string.account_disabled)
                         },
@@ -86,12 +86,12 @@ fun AccountSecurityScreen(viewModel: AccountSecurityViewModel = hiltViewModel())
                     )
                     GlasmioListRow(
                         title = stringResource(R.string.account_authorizations),
-                        systemName = "person.2",
+                        systemName = "checkmark.shield",
                         onClick = { Screen.AccountAuthorizations.navigate(navController) { viewModel.providerId?.let { addQuery("providerId", it) } } },
                     )
                     GlasmioListRow(
                         title = stringResource(R.string.account_security_center),
-                        systemName = "shield",
+                        systemName = "person.2.shield",
                         onClick = { openPage(OfficialNeteasePage.SecurityCenter) },
                     )
                 }
