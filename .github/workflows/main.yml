@@ -28,6 +28,7 @@ jobs:
         with:
           repository: NEORUAA/Glasmio
           path: .glasmio-ci
+          ref: bf1737a30857abbab9b92516d003aa07d0a409fc
           persist-credentials: false
 
       - name: Place Glasmio beside the app checkout
