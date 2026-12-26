@@ -121,6 +121,7 @@ val GlassHdrEffectsKey = booleanPreferencesKey("appearance.glassHdrEffects")
 val ReduceTransparencyKey = booleanPreferencesKey("appearance.reduceTransparency")
 val ColorfulDetailBackgroundsKey = booleanPreferencesKey("appearance.colorfulDetailBackgrounds")
 val PredictiveBackAnimationEnabledKey = booleanPreferencesKey("appearance.predictiveBackAnimationEnabled")
+val UseSystemFontKey = booleanPreferencesKey("appearance.useSystemFont")
 
 val PlayerKeepScreenOnKey = booleanPreferencesKey("player.keepScreenOn")
 val PlaylistCoverStyleKey = stringPreferencesKey("playlistCoverStyle")

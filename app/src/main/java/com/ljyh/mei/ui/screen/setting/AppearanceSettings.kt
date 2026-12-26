@@ -52,6 +52,7 @@ import com.ljyh.mei.constants.GlassHdrEffectsKey
 import com.ljyh.mei.constants.LiquidGlassEnabledKey
 import com.ljyh.mei.constants.ReduceTransparencyKey
 import com.ljyh.mei.constants.PredictiveBackAnimationEnabledKey
+import com.ljyh.mei.constants.UseSystemFontKey
 import com.ljyh.mei.constants.PodcastsEnabledKey
 import com.ljyh.mei.constants.DownloadsEnabledKey
 import com.ljyh.mei.constants.CloudMusicEnabledKey
@@ -108,6 +109,7 @@ fun AppearanceSettings() {
     val shaderEffectsSupported = isRuntimeShaderSupported()
     val (predictiveBackAnimation, setPredictiveBackAnimation) =
         rememberPreference(PredictiveBackAnimationEnabledKey, true)
+    val (useSystemFont, setUseSystemFont) = rememberPreference(UseSystemFontKey, false)
     val podcastsEnabled by rememberPreference(PodcastsEnabledKey, true)
     val downloadsEnabled by rememberPreference(DownloadsEnabledKey, true)
     val cloudMusicEnabled by rememberPreference(CloudMusicEnabledKey, true)
@@ -214,6 +216,13 @@ fun AppearanceSettings() {
                 )
                 AppearanceBottomFloatingSpacing(bottomFloatingExtraSpacing, setBottomFloatingExtraSpacing)
                 AppearanceLetterSpacing(letterSpacing, setLetterSpacing)
+                AppearanceToggle(
+                    R.string.appearance_use_system_font,
+                    R.string.appearance_use_system_font_description,
+                    "text.rectangle",
+                    useSystemFont,
+                    setUseSystemFont,
+                )
                 AppearanceToggle(
                     R.string.appearance_horizontal_safe_area,
                     null,

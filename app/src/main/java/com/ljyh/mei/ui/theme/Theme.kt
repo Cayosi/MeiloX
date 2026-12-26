@@ -17,12 +17,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ljyh.mei.constants.DefaultInterfaceLetterSpacing
 import com.ljyh.mei.constants.InterfaceLetterSpacingKey
 import com.ljyh.mei.constants.MaxInterfaceLetterSpacing
+import com.ljyh.mei.constants.UseSystemFontKey
 import com.ljyh.mei.utils.color.ColorExtractionUtils
 import com.ljyh.mei.utils.rememberPreference
 import com.ljyh.mei.ui.component.shimmer.LocalShimmerProgress
@@ -67,9 +69,11 @@ fun MusicTheme(
     content: @Composable () -> Unit,
 ) {
     val savedLetterSpacing by rememberPreference(InterfaceLetterSpacingKey, LocalInterfaceLetterSpacing.current.value)
+    val useSystemFont by rememberPreference(UseSystemFontKey, false)
     val letterSpacing = (savedLetterSpacing.takeIf { it.isFinite() }
         ?: DefaultInterfaceLetterSpacing).coerceIn(0f, MaxInterfaceLetterSpacing).sp
-    val typography = remember(letterSpacing) { appTypography(letterSpacing) }
+    val fontFamily = if (useSystemFont) FontFamily.Default else AppFontFamily
+    val typography = remember(letterSpacing, fontFamily) { appTypography(letterSpacing, fontFamily) }
     // A source change must not expose an uncorrected frame of the previous cover color.
     val animatedSeed by key(dynamicAccent) {
         animateColorAsState(seedColor, tween(600), label = "iOS accent")

@@ -78,8 +78,8 @@ internal fun sfProSymbolTypeface(context: Context): Typeface =
 val AppFontFamily = FontFamily(sfProWeights.map(::SfProFont))
 
 /** Shared typography for Material controls, iOS components, inputs, and lyrics. */
-fun appTypography(letterSpacing: TextUnit): Typography {
-    val base = TextStyle(fontFamily = AppFontFamily, letterSpacing = letterSpacing)
+fun appTypography(letterSpacing: TextUnit, fontFamily: FontFamily = AppFontFamily): Typography {
+    val base = TextStyle(fontFamily = fontFamily, letterSpacing = letterSpacing)
     return Typography(
         displayLarge = base,
         displayMedium = base,
